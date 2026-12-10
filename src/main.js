@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { InputHandler } from './core/input.js';
 import { Physics } from './core/physics.js';
+import { sound } from './core/sound.js';
 import { Player } from './entities/player.js';
 import { Background } from './world/background.js';
 import { LevelLoader } from './world/levelLoader.js';
@@ -65,11 +66,16 @@ function gameLoop(timestamp) {
 
       // Проверяем соприкосновение хитбоксов курьера и гопника
       if (Physics.checkCollision(player, enemy)) {
-        player.takeDamage(1);
+        // takeDamage вернёт true, только если урон реально прошёл (не в момент мигания)
+        const wasDamaged = player.takeDamage(1);
 
-        // Если все 3 сердечка потеряны — фиксируем поражение
-        if (player.health <= 0) {
-          isGameOver = true;
+        if (wasDamaged) {
+          if (player.health <= 0) {
+            isGameOver = true;
+            sound.playGameOver(); // Звук потери всех жизней
+          } else {
+            sound.playHit();      // Звук удара при столкновении
+          }
         }
       }
     }

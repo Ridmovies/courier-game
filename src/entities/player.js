@@ -1,6 +1,8 @@
 import { CONFIG } from '../config.js';
 import { Physics } from '../core/physics.js';
 import { SpriteLoader } from '../core/spriteLoader.js';
+import { sound } from '../core/sound.js';
+
 
 export class Player {
   constructor() {
@@ -93,6 +95,7 @@ export class Player {
     if (input.keys.jump && this.isGrounded && !this.isCrouching) {
       this.velocityY = -CONFIG.PLAYER.JUMP_FORCE;
       this.isGrounded = false;
+      sound.playJump(); // Проигрываем звук прыжка!
     }
 
     // 5. Гравитация
