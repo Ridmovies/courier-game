@@ -20,6 +20,7 @@ const input = new InputHandler();
 let background;
 let player;
 let enemies;
+let platforms;
 let score;
 let isGameOver;
 
@@ -29,6 +30,7 @@ function initGame() {
   player = new Player();
   player.x = levelData.playerStartX;
   enemies = levelData.enemies;
+  platforms = levelData.platforms;
   score = 0;
   isGameOver = false;
 }
@@ -51,10 +53,16 @@ function gameLoop(timestamp) {
   ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
   if (!isGameOver) {
-    const worldScrollSpeed = player.update(input, safeDeltaTime);
+    // Передаём список машин (platforms) в player.update
+    const worldScrollSpeed = player.update(input, platforms, safeDeltaTime);
+
     background.update(worldScrollSpeed, safeDeltaTime);
 
-    // Получаем зону удара кулаком (если курьер сейчас бьёт)
+    // Обновляем позиции всех машин
+    for (const plat of platforms) {
+      plat.update(worldScrollSpeed, safeDeltaTime);
+    }
+
     const attackBox = player.getAttackBox();
 
     for (const enemy of enemies) {
@@ -62,20 +70,17 @@ function gameLoop(timestamp) {
 
       enemy.update(worldScrollSpeed, safeDeltaTime);
 
-      // 1. Проверяем, попал ли курьер кулаком по врагу
       if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, enemy)) {
-        player.hasHitInCurrentSwing = true; // Засчитываем попадание за этот замах
+        player.hasHitInCurrentSwing = true;
         enemy.takeDamage(1, player.facing);
-        sound.playPunchHit(); // Звук попадания кулаком!
+        sound.playPunchHit();
 
-        // Если гопник побеждён — начисляем очки в SCORE
         if (enemy.isDead) {
           score += CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
         }
-        continue; // Враг отброшен, урон курьеру в этот кадр не наносится
+        continue;
       }
 
-      // 2. Проверяем столкновение тела курьера с живым врагом
       if (Physics.checkCollision(player, enemy)) {
         const wasDamaged = player.takeDamage(1);
 
@@ -91,8 +96,12 @@ function gameLoop(timestamp) {
     }
   }
 
-  // Отрисовка
+  // Отрисовка: фон -> машины -> враги -> курьер -> интерфейс
   background.draw(ctx);
+
+  for (const plat of platforms) {
+    plat.draw(ctx);
+  }
 
   for (const enemy of enemies) {
     enemy.draw(ctx);

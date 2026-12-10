@@ -76,12 +76,11 @@ export class Player {
     return true;
   }
 
-  update(input, deltaTime) {
+  update(input, platforms, deltaTime) {
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer -= deltaTime;
     }
 
-    // Обновляем таймеры атаки и перезарядки
     if (this.attackCooldownTimer > 0) {
       this.attackCooldownTimer -= deltaTime;
     }
@@ -92,16 +91,16 @@ export class Player {
       }
     }
 
-    // Запуск удара кулаком на Пробел
     if (input.keys.attack && !this.isAttacking && this.attackCooldownTimer <= 0) {
       this.isAttacking = true;
       this.attackTimer = CONFIG.PLAYER.ATTACK_DURATION;
       this.attackCooldownTimer = CONFIG.PLAYER.ATTACK_COOLDOWN;
       this.hasHitInCurrentSwing = false;
-      sound.playPunchSwing(); // Звук замаха
+      sound.playPunchSwing();
     }
 
     let worldScrollSpeed = 0;
+    const prevX = this.x; // Запоминаем позицию до шага
 
     // 1. Движение влево
     if (input.keys.left) {
@@ -116,8 +115,24 @@ export class Player {
       if (this.x < CONFIG.WORLD.CAMERA_THRESHOLD_X) {
         this.x += this.speed * deltaTime;
       } else {
-        this.x = CONFIG.WORLD.CAMERA_THRESHOLD_X;
+        // Временно сдвигаем курьера вперёд, чтобы проверить, не упёрся ли он в машину
+        this.x += this.speed * deltaTime;
         worldScrollSpeed = this.speed;
+      }
+    }
+
+    // Проверяем, не врезался ли курьер сбоку в машину
+    Physics.resolveHorizontalPlatforms(this, platforms);
+
+    // Если курьер на границе камеры: возвращаем его X на границу,
+    // но если он упёрся в машину сбоку — останавливаем прокрутку мира!
+    if (input.keys.right && prevX >= CONFIG.WORLD.CAMERA_THRESHOLD_X) {
+      if (this.x < prevX + this.speed * deltaTime - 1) {
+        // Упёрлись в препятствие! Мир больше не едет вперёд
+        worldScrollSpeed = 0;
+      } else {
+        // Путь свободен — фиксируем курьера на границе камеры, едет сам мир
+        this.x = CONFIG.WORLD.CAMERA_THRESHOLD_X;
       }
     }
 
@@ -134,21 +149,22 @@ export class Player {
       this.height = CONFIG.PLAYER.HEIGHT;
     }
 
-    // 4. Прыжок (W или Стрелка вверх)
+    // 4. Прыжок (работает и с асфальта, и с крыши машины!)
     if (input.keys.jump && this.isGrounded && !this.isCrouching) {
       this.velocityY = -CONFIG.PLAYER.JUMP_FORCE;
       this.isGrounded = false;
       sound.playJump();
     }
 
-    // 5. Гравитация
-    Physics.applyGravity(this, deltaTime);
+    // 5. Гравитация с учётом крыш автомобилей
+    Physics.applyGravityWithPlatforms(this, platforms, deltaTime);
 
     // 6. Ограничение левого края
     if (this.x < 0) this.x = 0;
 
     return worldScrollSpeed;
   }
+
 
   draw(ctx) {
     // Эффект мигания при неуязвимости

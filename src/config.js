@@ -45,6 +45,23 @@ export const CONFIG = {
     BAG_COLOR: '#FFD300'
   },
 
+    // Параметры препятствий и платформ
+  OBSTACLES: {
+    CAR: {
+      // Хитбокс автомобиля (широкий и невысокий, чтобы легко запрыгивать сверху)
+      WIDTH: 180,
+      HEIGHT: 68,
+
+      // Путь к будущей PNG-картинке машины (пока файла нет — рисуется хитбокс-примитив)
+      SPRITE_IMAGE: 'assets/sprites/taxi.png',
+      SPRITE_WIDTH: 220,
+      SPRITE_HEIGHT: 110,
+      SPRITE_OFFSET_Y: 0,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true       // Включаем яркую рамку хитбокса машины
+    }
+  },
+
   // Параметры врагов
   ENEMIES: {
     GOPNIK: {
