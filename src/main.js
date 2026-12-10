@@ -17,14 +17,12 @@ ctx.imageSmoothingEnabled = false;
 
 const input = new InputHandler();
 
-// Переменные состояния игры
 let background;
 let player;
 let enemies;
 let score;
 let isGameOver;
 
-// Функция запуска / перезапуска уровня
 function initGame() {
   const levelData = LevelLoader.parse(LEVEL_1_ASCII);
   background = new Background();
@@ -35,14 +33,12 @@ function initGame() {
   isGameOver = false;
 }
 
-// Перезапуск по нажатию клавиши R или Enter после Game Over
 window.addEventListener('keydown', (event) => {
   if (isGameOver && (event.code === 'KeyR' || event.code === 'Enter')) {
     initGame();
   }
 });
 
-// Запускаем первый раз
 initGame();
 
 let lastTime = 0;
@@ -52,36 +48,50 @@ function gameLoop(timestamp) {
   lastTime = timestamp;
   const safeDeltaTime = Math.min(deltaTime, 0.1);
 
-  // Шаг А: Очищаем экран
   ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
-  // Шаг Б: Обновляем логику, только если игра не окончена
   if (!isGameOver) {
     const worldScrollSpeed = player.update(input, safeDeltaTime);
-
     background.update(worldScrollSpeed, safeDeltaTime);
 
+    // Получаем зону удара кулаком (если курьер сейчас бьёт)
+    const attackBox = player.getAttackBox();
+
     for (const enemy of enemies) {
+      if (enemy.isDead) continue;
+
       enemy.update(worldScrollSpeed, safeDeltaTime);
 
-      // Проверяем соприкосновение хитбоксов курьера и гопника
+      // 1. Проверяем, попал ли курьер кулаком по врагу
+      if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, enemy)) {
+        player.hasHitInCurrentSwing = true; // Засчитываем попадание за этот замах
+        enemy.takeDamage(1, player.facing);
+        sound.playPunchHit(); // Звук попадания кулаком!
+
+        // Если гопник побеждён — начисляем очки в SCORE
+        if (enemy.isDead) {
+          score += CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
+        }
+        continue; // Враг отброшен, урон курьеру в этот кадр не наносится
+      }
+
+      // 2. Проверяем столкновение тела курьера с живым врагом
       if (Physics.checkCollision(player, enemy)) {
-        // takeDamage вернёт true, только если урон реально прошёл (не в момент мигания)
         const wasDamaged = player.takeDamage(1);
 
         if (wasDamaged) {
           if (player.health <= 0) {
             isGameOver = true;
-            sound.playGameOver(); // Звук потери всех жизней
+            sound.playGameOver();
           } else {
-            sound.playHit();      // Звук удара при столкновении
+            sound.playHit();
           }
         }
       }
     }
   }
 
-  // Шаг В: Рисуем мир и персонажей
+  // Отрисовка
   background.draw(ctx);
 
   for (const enemy of enemies) {
@@ -89,8 +99,6 @@ function gameLoop(timestamp) {
   }
 
   player.draw(ctx);
-
-  // Шаг Г: Рисуем интерфейс (3 сердечка и SCORE) поверх всего экрана
   HUD.draw(ctx, player.health, player.maxHealth, score, isGameOver);
 
   requestAnimationFrame(gameLoop);

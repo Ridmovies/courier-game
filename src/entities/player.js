@@ -3,7 +3,6 @@ import { Physics } from '../core/physics.js';
 import { SpriteLoader } from '../core/spriteLoader.js';
 import { sound } from '../core/sound.js';
 
-
 export class Player {
   constructor() {
     this.width = CONFIG.PLAYER.WIDTH;
@@ -18,10 +17,16 @@ export class Player {
     this.isCrouching = false;
     this.facing = 1;
 
-    // Здоровье и таймер неуязвимости после удара
+    // Здоровье и неуязвимость
     this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
     this.health = this.maxHealth;
     this.invulnerableTimer = 0;
+
+    // Боевая система (удар кулаком)
+    this.isAttacking = false;
+    this.attackTimer = 0;
+    this.attackCooldownTimer = 0;
+    this.hasHitInCurrentSwing = false; // Чтобы один замах не бил врага дважды за 0.15 сек
 
     // Загрузка спрайта
     this.sprite = null;
@@ -37,15 +42,34 @@ export class Player {
     );
   }
 
-  // Метод получения урона от врага
+  // Возвращает прямоугольник удара перед курьером (или null, если сейчас не бьёт)
+  getAttackBox() {
+    if (!this.isAttacking) return null;
+
+    const range = CONFIG.PLAYER.ATTACK_RANGE;
+    const height = CONFIG.PLAYER.ATTACK_HEIGHT;
+
+    // Если смотрим вправо — кулак справа от тела; если влево — слева
+    const boxX = this.facing === 1
+      ? this.x + this.width
+      : this.x - range;
+
+    // По высоте кулак находится на уровне груди/плеч
+    const boxY = this.y + Math.round((this.height - height) / 2);
+
+    return {
+      x: boxX,
+      y: boxY,
+      width: range,
+      height: height
+    };
+  }
+
   takeDamage(amount = 1) {
-    // Если курьер сейчас мигает после прошлого удара — урон не проходит
     if (this.invulnerableTimer > 0 || this.health <= 0) return false;
 
     this.health = Math.max(0, this.health - amount);
     this.invulnerableTimer = CONFIG.PLAYER.INVULNERABILITY_TIME;
-
-    // Небольшой отскок вверх при получении удара (классика ретро-игр)
     this.velocityY = -350;
     this.isGrounded = false;
 
@@ -53,9 +77,28 @@ export class Player {
   }
 
   update(input, deltaTime) {
-    // Уменьшаем таймер неуязвимости
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer -= deltaTime;
+    }
+
+    // Обновляем таймеры атаки и перезарядки
+    if (this.attackCooldownTimer > 0) {
+      this.attackCooldownTimer -= deltaTime;
+    }
+    if (this.isAttacking) {
+      this.attackTimer -= deltaTime;
+      if (this.attackTimer <= 0) {
+        this.isAttacking = false;
+      }
+    }
+
+    // Запуск удара кулаком на Пробел
+    if (input.keys.attack && !this.isAttacking && this.attackCooldownTimer <= 0) {
+      this.isAttacking = true;
+      this.attackTimer = CONFIG.PLAYER.ATTACK_DURATION;
+      this.attackCooldownTimer = CONFIG.PLAYER.ATTACK_COOLDOWN;
+      this.hasHitInCurrentSwing = false;
+      sound.playPunchSwing(); // Звук замаха
     }
 
     let worldScrollSpeed = 0;
@@ -91,11 +134,11 @@ export class Player {
       this.height = CONFIG.PLAYER.HEIGHT;
     }
 
-    // 4. Прыжок
+    // 4. Прыжок (W или Стрелка вверх)
     if (input.keys.jump && this.isGrounded && !this.isCrouching) {
       this.velocityY = -CONFIG.PLAYER.JUMP_FORCE;
       this.isGrounded = false;
-      sound.playJump(); // Проигрываем звук прыжка!
+      sound.playJump();
     }
 
     // 5. Гравитация
@@ -108,7 +151,7 @@ export class Player {
   }
 
   draw(ctx) {
-    // Эффект мигания при неуязвимости: пропускаем каждый второй кадр отрисовки
+    // Эффект мигания при неуязвимости
     if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer * 15) % 2 === 0) {
       return;
     }
@@ -134,6 +177,31 @@ export class Player {
     } else {
       ctx.fillStyle = CONFIG.PLAYER.BODY_COLOR;
       ctx.fillRect(Math.round(this.x), Math.round(this.y), this.width, this.height);
+    }
+
+    // Визуальный эффект удара кулаком (вылетающий пиксельный кулак + след движения)
+    if (this.isAttacking) {
+      const attackBox = this.getAttackBox();
+      const fistSize = 18;
+      const fistY = Math.round(attackBox.y + (attackBox.height - fistSize) / 2);
+      const fistX = this.facing === 1
+        ? Math.round(attackBox.x + attackBox.width - fistSize)
+        : Math.round(attackBox.x);
+
+      // Белый след замаха (motion trail)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillRect(
+        Math.round(attackBox.x),
+        fistY + 4,
+        attackBox.width,
+        fistSize - 8
+      );
+
+      // Сам кулак (в тёмной перчатке с жёлтой обводкой)
+      ctx.fillStyle = '#FFD300';
+      ctx.fillRect(fistX - 2, fistY - 2, fistSize + 4, fistSize + 4);
+      ctx.fillStyle = '#222831';
+      ctx.fillRect(fistX, fistY, fistSize, fistSize);
     }
 
     if (CONFIG.PLAYER.SHOW_HITBOX) {

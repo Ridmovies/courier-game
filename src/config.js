@@ -28,12 +28,19 @@ export const CONFIG = {
     SPRITE_SIZE: 192,
     SPRITE_OFFSET_Y: 0,
     REMOVE_MAGENTA: true,
-    SHOW_HITBOX: false,
+     SHOW_HITBOX: true,     // Включаем отображение жёлтой рамки хитбокса курьера
     SPEED: 320,
     JUMP_FORCE: 720,
     START_X: 150,
-    MAX_HEALTH: 3,              // Максимальное количество жизней (3 сердечка)
-    INVULNERABILITY_TIME: 1.5,  // Секунд неуязвимости после удара
+    MAX_HEALTH: 3,
+    INVULNERABILITY_TIME: 1.5,
+
+    // Параметры удара кулаком
+    ATTACK_RANGE: 48,         // Длина удара перед курьером (в пикселях)
+    ATTACK_HEIGHT: 32,        // Высота зоны кулака
+    ATTACK_DURATION: 0.15,    // Сколько секунд кулак активен на экране
+    ATTACK_COOLDOWN: 0.22,    // Пауза между ударами (позволяет бить часто)
+
     BODY_COLOR: '#222831',
     BAG_COLOR: '#FFD300'
   },
@@ -41,21 +48,19 @@ export const CONFIG = {
   // Параметры врагов
   ENEMIES: {
     GOPNIK: {
-      // Хитбокс врага (подгоним точнее, когда появится спрайт)
       WIDTH: 44,
       HEIGHT: 90,
-
-      // Путь к будущей картинке (пока файла нет — рисуется примитив)
       SPRITE_IMAGE: 'assets/sprites/gopnik.png',
       SPRITE_SIZE: 192,
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true,       // Пока включили рамку, чтобы чётко видеть границы хитбокса
-
+      SHOW_HITBOX: true,
       // Движение и патрулирование
-      SPEED: 110,              // Скорость прогулки гопника (пикселей/сек)
-      PATROL_DISTANCE: 220,    // На сколько пикселей влево-вправо от своей точки он ходит
-      START_X: 900             // Где он стоит изначально на экране
+      SPEED: 135,              // Увеличили скорость с 70 до 135 — теперь двигаются бодрее
+      PATROL_DISTANCE: 120,
+      START_X: 900,
+      MAX_HEALTH: 2,          // Гопник падает с 2 ударов
+      SCORE_REWARD: 100       // Сколько очков дают за победу над гопником
     }
   }
 };

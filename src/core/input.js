@@ -4,7 +4,8 @@ export class InputHandler {
       left: false,
       right: false,
       jump: false,
-      down: false
+      down: false,
+      attack: false
     };
 
     window.addEventListener('keydown', (event) => this.handleKey(event, true));
@@ -20,14 +21,19 @@ export class InputHandler {
       this.keys.right = isPressed;
     }
 
-    // Прыжок (Пробел, W или Стрелка вверх)
-    if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'KeyW') {
+    // Прыжок (только W или Стрелка вверх)
+    if (event.code === 'ArrowUp' || event.code === 'KeyW') {
       this.keys.jump = isPressed;
     }
 
-    // Приседание / уворот (S, Стрелка вниз или левый Ctrl)
+    // Приседание / уворот
     if (event.code === 'ArrowDown' || event.code === 'KeyS' || event.code === 'ControlLeft') {
       this.keys.down = isPressed;
+    }
+
+    // Удар кулаком (Пробел)
+    if (event.code === 'Space') {
+      this.keys.attack = isPressed;
     }
   }
 }

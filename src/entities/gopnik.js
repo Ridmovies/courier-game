@@ -6,30 +6,27 @@ export class Gopnik {
   constructor(startX = CONFIG.ENEMIES.GOPNIK.START_X) {
     const cfg = CONFIG.ENEMIES.GOPNIK;
 
-    // Размеры хитбокса
     this.width = cfg.WIDTH;
     this.height = cfg.HEIGHT;
 
-    // Центр территории в мире, вокруг которого ходит гопник
     this.anchorX = startX;
-    // Текущее смещение от центра территории (-PATROL_DISTANCE ... +PATROL_DISTANCE)
     this.patrolOffset = 0;
 
-    // Итоговые координаты на экране
     this.x = this.anchorX;
     this.y = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT - this.height;
 
     this.speed = cfg.SPEED;
     this.patrolDistance = cfg.PATROL_DISTANCE;
-
-    // Направление движения: -1 (идёт влево навстречу), 1 (идёт вправо)
     this.facing = -1;
 
-    // Физика
+    // Здоровье и состояние боя
+    this.health = cfg.MAX_HEALTH;
+    this.isDead = false;
+    this.hitFlashTimer = 0; // Таймер белой вспышки при получении удара
+
     this.velocityY = 0;
     this.isGrounded = true;
 
-    // Подготовка под будущий PNG-спрайт
     this.sprite = null;
     this.isSpriteLoaded = false;
 
@@ -45,47 +42,64 @@ export class Gopnik {
     }
   }
 
+  // Получение удара от курьера (knockbackDirection: 1 — отбросить вправо, -1 — влево)
+  takeDamage(amount = 1, knockbackDirection = 1) {
+    if (this.isDead) return;
+
+    this.health -= amount;
+    this.hitFlashTimer = 0.15;
+
+    // Отбрасываем гопника назад от удара и слегка подбрасываем
+    this.anchorX += knockbackDirection * 45;
+    this.velocityY = -220;
+    this.isGrounded = false;
+
+    if (this.health <= 0) {
+      this.isDead = true;
+    }
+  }
+
   update(worldScrollSpeed, deltaTime) {
-    // 1. Если мир двигается (курьер бежит вперёд), сдвигаем территорию гопника вместе с дорогой
+    if (this.isDead) return;
+
+    if (this.hitFlashTimer > 0) {
+      this.hitFlashTimer -= deltaTime;
+    }
+
     if (worldScrollSpeed > 0) {
       this.anchorX -= worldScrollSpeed * deltaTime;
     }
 
-    // 2. Патрулирование (ходит туда-сюда по своему маршруту)
+    // Патрулирование
     this.patrolOffset += this.speed * this.facing * deltaTime;
 
-    // Дошёл до правого края своего маршрута — разворачивается влево
     if (this.patrolOffset >= this.patrolDistance) {
       this.patrolOffset = this.patrolDistance;
       this.facing = -1;
     }
-    // Дошёл до левого края своего маршрута — разворачивается вправо
     if (this.patrolOffset <= -this.patrolDistance) {
       this.patrolOffset = -this.patrolDistance;
       this.facing = 1;
     }
 
-    // 3. Вычисляем итоговую позицию на экране
     this.x = this.anchorX + this.patrolOffset;
-
-    // 4. Применяем гравитацию (чтобы всегда стоял ровно на дороге)
     Physics.applyGravity(this, deltaTime);
   }
 
   draw(ctx) {
+    if (this.isDead) return;
+
     const cfg = CONFIG.ENEMIES.GOPNIK;
     const drawX = Math.round(this.x);
     const drawY = Math.round(this.y);
 
     if (this.isSpriteLoaded && this.sprite) {
-      // --- ВАРИАНТ 1: Когда положишь файл assets/sprites/gopnik.png ---
       const spriteSize = cfg.SPRITE_SIZE;
       const spriteX = Math.round(this.x + (this.width - spriteSize) / 2);
       const spriteY = Math.round((this.y + this.height) - spriteSize + cfg.SPRITE_OFFSET_Y);
 
       ctx.save();
       if (this.facing === -1) {
-        // Отражаем влево (предполагаем, что исходный спрайт смотрит вправо, как у курьера)
         ctx.translate(spriteX + spriteSize / 2, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(this.sprite, -spriteSize / 2, spriteY, spriteSize, spriteSize);
@@ -94,27 +108,22 @@ export class Gopnik {
       }
       ctx.restore();
     } else {
-      // --- ВАРИАНТ 2: Временный примитив (пока нет PNG-картинки) ---
-      // Тёмно-синий спортивный костюм
-      ctx.fillStyle = '#1B263B';
+      // Если только что получил удар — подсвечиваем белым, иначе обычный костюм
+      ctx.fillStyle = this.hitFlashTimer > 0 ? '#FFFFFF' : '#1B263B';
       ctx.fillRect(drawX, drawY, this.width, this.height);
 
-      // Белые лампасы сбоку штанин и рукава
       ctx.fillStyle = '#FFFFFF';
       const stripeX = this.facing === 1 ? drawX + 6 : drawX + this.width - 10;
       ctx.fillRect(stripeX, drawY + 18, 4, this.height - 20);
 
-      // Кепка-восьмиклинка
       ctx.fillStyle = '#415A77';
       ctx.fillRect(drawX - 2, drawY, this.width + 4, 12);
-      // Козырёк в сторону взгляда
       const visorX = this.facing === 1 ? drawX + this.width : drawX - 10;
       ctx.fillRect(visorX, drawY + 6, 10, 5);
     }
 
-    // Рамка хитбокса (для наглядности и настройки)
     if (cfg.SHOW_HITBOX) {
-      ctx.strokeStyle = '#FF3B30'; // Красная рамка хитбокса врага
+      ctx.strokeStyle = '#FF3B30';
       ctx.lineWidth = 2;
       ctx.strokeRect(drawX, drawY, this.width, this.height);
     }
