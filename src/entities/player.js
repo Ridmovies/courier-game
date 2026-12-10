@@ -16,7 +16,12 @@ export class Player {
     this.isCrouching = false;
     this.facing = 1;
 
-    // Загружаем спрайт через наш очиститель розового контура
+    // Здоровье и таймер неуязвимости после удара
+    this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
+    this.health = this.maxHealth;
+    this.invulnerableTimer = 0;
+
+    // Загрузка спрайта
     this.sprite = null;
     this.isSpriteLoaded = false;
 
@@ -30,7 +35,27 @@ export class Player {
     );
   }
 
+  // Метод получения урона от врага
+  takeDamage(amount = 1) {
+    // Если курьер сейчас мигает после прошлого удара — урон не проходит
+    if (this.invulnerableTimer > 0 || this.health <= 0) return false;
+
+    this.health = Math.max(0, this.health - amount);
+    this.invulnerableTimer = CONFIG.PLAYER.INVULNERABILITY_TIME;
+
+    // Небольшой отскок вверх при получении удара (классика ретро-игр)
+    this.velocityY = -350;
+    this.isGrounded = false;
+
+    return true;
+  }
+
   update(input, deltaTime) {
+    // Уменьшаем таймер неуязвимости
+    if (this.invulnerableTimer > 0) {
+      this.invulnerableTimer -= deltaTime;
+    }
+
     let worldScrollSpeed = 0;
 
     // 1. Движение влево
@@ -80,38 +105,34 @@ export class Player {
   }
 
   draw(ctx) {
+    // Эффект мигания при неуязвимости: пропускаем каждый второй кадр отрисовки
+    if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer * 15) % 2 === 0) {
+      return;
+    }
+
     if (this.isSpriteLoaded) {
       const spriteW = CONFIG.PLAYER.SPRITE_SIZE;
-      // Если курьер присел, временно сжимаем спрайт по вертикали до подключения анимации
       const spriteH = this.isCrouching
         ? Math.round(CONFIG.PLAYER.SPRITE_SIZE * 0.65)
         : CONFIG.PLAYER.SPRITE_SIZE;
 
-      // Выравниваем картинку по центру хитбокса и по нижнему краю (ногам)
       const drawX = Math.round(this.x + (this.width - spriteW) / 2);
       const drawY = Math.round((this.y + this.height) - spriteH + CONFIG.PLAYER.SPRITE_OFFSET_Y);
 
-      // Сохраняем состояние холста перед отражением
       ctx.save();
-
       if (this.facing === -1) {
-        // Если смотрим влево — зеркально отражаем картинку по горизонтали
         ctx.translate(drawX + spriteW / 2, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(this.sprite, -spriteW / 2, drawY, spriteW, spriteH);
       } else {
-        // Обычная отрисовка вправо
         ctx.drawImage(this.sprite, drawX, drawY, spriteW, spriteH);
       }
-
       ctx.restore();
     } else {
-      // Запасной вариант (примитив), пока картинка грузится
       ctx.fillStyle = CONFIG.PLAYER.BODY_COLOR;
       ctx.fillRect(Math.round(this.x), Math.round(this.y), this.width, this.height);
     }
 
-    // Режим отладки: рисуем зелёную рамку хитбокса, если SHOW_HITBOX: true
     if (CONFIG.PLAYER.SHOW_HITBOX) {
       ctx.strokeStyle = '#00FF00';
       ctx.lineWidth = 2;
