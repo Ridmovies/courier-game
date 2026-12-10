@@ -1,0 +1,11 @@
+# Системные файлы Windows и macOS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Личные настройки редактора VS Code
+.vscode/
+
+# Временные файлы и логи
+*.log
+*.tmp
