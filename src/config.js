@@ -79,5 +79,18 @@ export const CONFIG = {
       MAX_HEALTH: 2,          // Гопник падает с 2 ударов
       SCORE_REWARD: 100       // Сколько очков дают за победу над гопником
     }
+  },
+
+    // Настройки точки финиша (доставки заказа)
+  FINISH: {
+    WIDTH: 64,
+    HEIGHT: 120,
+    SPRITE_IMAGE: 'assets/sprites/finish.png', // Будущий спрайт (например, дверь клиента или знак)
+    SPRITE_WIDTH: 96,
+    SPRITE_HEIGHT: 128,
+    SPRITE_OFFSET_Y: 0,
+    REMOVE_MAGENTA: true,
+    SHOW_HITBOX: true,        // Яркая зелёная рамка хитбокса финиша
+    BONUS_SCORE: 500          // Бонус очков за успешную доставку заказа!
   }
 };

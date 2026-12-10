@@ -153,6 +153,39 @@ export class SoundManager {
     osc.start(now);
     osc.stop(now + 0.12);
   }
+
+  // 6. Звук успешной доставки / завершения уровня (победная фанфара)
+  playLevelComplete() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    // Мажорный аккорд вверх: До5 -> Ми5 -> Соль5 -> До6
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    const step = 0.12;
+
+    notes.forEach((freq, index) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      const startTime = now + index * step;
+      const duration = index === notes.length - 1 ? 0.45 : step * 0.9;
+
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      gain.gain.setValueAtTime(0.16, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration);
+    });
+  }
+
 }
 
 // Создаём единый готовый экземпляр, который можно импортировать в любой файл

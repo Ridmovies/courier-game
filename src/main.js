@@ -21,8 +21,10 @@ let background;
 let player;
 let enemies;
 let platforms;
+let finishPoint;
 let score;
 let isGameOver;
+let isLevelComplete;
 
 function initGame() {
   const levelData = LevelLoader.parse(LEVEL_1_ASCII);
@@ -31,12 +33,15 @@ function initGame() {
   player.x = levelData.playerStartX;
   enemies = levelData.enemies;
   platforms = levelData.platforms;
+  finishPoint = levelData.finishPoint;
   score = 0;
   isGameOver = false;
+  isLevelComplete = false;
 }
 
+// Перезапуск по R или Enter как при поражении, так и после победы
 window.addEventListener('keydown', (event) => {
-  if (isGameOver && (event.code === 'KeyR' || event.code === 'Enter')) {
+  if ((isGameOver || isLevelComplete) && (event.code === 'KeyR' || event.code === 'Enter')) {
     initGame();
   }
 });
@@ -52,15 +57,24 @@ function gameLoop(timestamp) {
 
   ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
-  if (!isGameOver) {
-    // Передаём список машин (platforms) в player.update
+  if (!isGameOver && !isLevelComplete) {
     const worldScrollSpeed = player.update(input, platforms, safeDeltaTime);
 
     background.update(worldScrollSpeed, safeDeltaTime);
 
-    // Обновляем позиции всех машин
     for (const plat of platforms) {
       plat.update(worldScrollSpeed, safeDeltaTime);
+    }
+
+    if (finishPoint) {
+      finishPoint.update(worldScrollSpeed, safeDeltaTime);
+
+      // Проверяем, добежал ли курьер до точки доставки
+      if (Physics.checkCollision(player, finishPoint)) {
+        isLevelComplete = true;
+        score += CONFIG.FINISH.BONUS_SCORE;
+        sound.playLevelComplete();
+      }
     }
 
     const attackBox = player.getAttackBox();
@@ -96,11 +110,15 @@ function gameLoop(timestamp) {
     }
   }
 
-  // Отрисовка: фон -> машины -> враги -> курьер -> интерфейс
+  // Отрисовка
   background.draw(ctx);
 
   for (const plat of platforms) {
     plat.draw(ctx);
+  }
+
+  if (finishPoint) {
+    finishPoint.draw(ctx);
   }
 
   for (const enemy of enemies) {
@@ -108,7 +126,7 @@ function gameLoop(timestamp) {
   }
 
   player.draw(ctx);
-  HUD.draw(ctx, player.health, player.maxHealth, score, isGameOver);
+  HUD.draw(ctx, player.health, player.maxHealth, score, isGameOver, isLevelComplete);
 
   requestAnimationFrame(gameLoop);
 }
