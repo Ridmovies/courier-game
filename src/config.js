@@ -63,8 +63,8 @@ export const CONFIG = {
     // Параметры мощного удара жёлтой термосумкой (E или Shift)
     BAG_ATTACK_RANGE: 76,         // Сумка бьёт дальше, чем кулак
     BAG_ATTACK_HEIGHT: 52,        // Широкий размах по вертикали
-    BAG_ATTACK_DURATION: 0.24,    // Размах чуть дольше и ощутимее
-    BAG_ATTACK_COOLDOWN: 0.55,    // Перезарядка тяжёлого удара
+    BAG_ATTACK_DURATION: 0.35,    // Размах чуть дольше и ощутимее
+    BAG_ATTACK_COOLDOWN: 1.4,    // Перезарядка тяжёлого удара
     BAG_ATTACK_DAMAGE: 2,         // Сносит сразу 2 жизни!
 
     BODY_COLOR: '#222831',

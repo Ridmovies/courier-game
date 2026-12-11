@@ -11,6 +11,7 @@ import { LEVEL_1 } from '../levels/level1.js';
 import { LEVEL_2 } from '../levels/level2.js';
 import { LEVEL_3 } from '../levels/level3.js';
 import { LEVEL_4 } from '../levels/level4.js';
+import { LEVEL_5 } from '../levels/level5.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -22,7 +23,7 @@ ctx.imageSmoothingEnabled = false;
 const input = new InputHandler();
 const startScreen = new StartScreen();
 
-const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
+const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
 let currentLevelIndex = 0;
 
 let gameState = 'MENU';
