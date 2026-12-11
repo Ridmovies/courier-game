@@ -17,6 +17,7 @@ export class Player {
 
     this.velocityY = 0;
     this.isGrounded = true;
+    this.hasSolidGround = true;
     this.isCrouching = false;
     this.facing = 1;
     this.runTimer = 0;
@@ -130,7 +131,7 @@ export class Player {
     }
 
     // 5. Гравитация и границы экрана
-    Physics.applyGravityWithWorld(this, platforms, pits, deltaTime);
+    Physics.applyGravityWithWorld(this, platforms, pits, deltaTime, this.hasSolidGround);
     if (0 > this.x) this.x = 0;
 
     // 6. Обновляем анимации

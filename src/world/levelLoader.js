@@ -3,11 +3,14 @@ import { Gopnik } from '../entities/gopnik.js';
 import { Cashier } from '../entities/cashier.js';
 import { Car } from '../entities/car.js';
 import { Pit } from '../entities/pit.js';
+import { RoofBlock } from '../entities/roofBlock.js';
 import { FinishPoint } from '../entities/finishPoint.js';
 
 export class LevelLoader {
   static parse(levelConfig) {
-    if (levelConfig.groundHeight !== undefined) {
+    const isRooftop = Boolean(levelConfig.isRooftopLevel);
+
+    if (!isRooftop && levelConfig.groundHeight !== undefined) {
       CONFIG.GROUND_HEIGHT = levelConfig.groundHeight;
     }
 
@@ -17,21 +20,59 @@ export class LevelLoader {
     const platforms = [];
     const pits = [];
     let playerStartX = CONFIG.PLAYER.START_X;
+    let playerStartY = null;
     let finishPoint = null;
 
-    for (let row = 0; row < asciiMap.length; row++) {
+    // 1. Сначала строим все крыши (если включён режим крыш)
+    if (isRooftop) {
+      for (let row = 0; asciiMap.length > row; row++) {
+        const line = asciiMap[row];
+        let col = 0;
+
+        while (line.length > col) {
+          if (line[col] === '#') {
+            // Находим, сколько символов '#' подряд идёт в этой крыше
+            let runLength = 0;
+            while (line.length > col + runLength && line[col + runLength] === '#') {
+              runLength++;
+            }
+
+            const roofX = col * tileSize;
+            const roofTopY = row * tileSize;
+            const roofWidth = runLength * tileSize;
+
+            platforms.push(new RoofBlock(roofX, roofTopY, roofWidth));
+            col += runLength;
+          } else {
+            col++;
+          }
+        }
+      }
+    }
+
+    // 2. Расставляем игрока, врагов, машины, люки и финиш
+    for (let row = 0; asciiMap.length > row; row++) {
       const line = asciiMap[row];
 
-      for (let col = 0; col < line.length; col++) {
+      for (let col = 0; line.length > col; col++) {
         const symbol = line[col];
         const worldX = col * tileSize;
+        // В режиме крыш нижняя точка объекта опирается на верх следующей строки (row + 1)
+        const cellBottomY = (row + 1) * tileSize;
 
         if (symbol === 'P') {
           playerStartX = worldX;
+          if (isRooftop) {
+            playerStartY = cellBottomY - CONFIG.PLAYER.HEIGHT;
+          }
         } else if (symbol === 'E') {
-          enemies.push(new Gopnik(worldX));
+          const gopnik = new Gopnik(worldX);
+          if (isRooftop) gopnik.y = cellBottomY - gopnik.height;
+          enemies.push(gopnik);
         } else if (symbol === 'S') {
-          enemies.push(new Cashier(worldX));
+          const cashier = new Cashier(worldX);
+          if (isRooftop) cashier.y = cellBottomY - cashier.height;
+          enemies.push(cashier);
         } else if (symbol === 'C') {
           platforms.push(new Car(worldX));
         } else if (symbol === 'O') {
@@ -40,6 +81,9 @@ export class LevelLoader {
           pits.push(new Pit(worldX, 'trench'));
         } else if (symbol === 'F') {
           finishPoint = new FinishPoint(worldX);
+          if (isRooftop) {
+            finishPoint.y = cellBottomY - finishPoint.height;
+          }
         }
       }
     }
@@ -48,7 +92,9 @@ export class LevelLoader {
       name: levelConfig.name,
       backgroundImage: levelConfig.backgroundImage,
       timeLimit: levelConfig.timeLimit || CONFIG.WORLD.DEFAULT_TIME_LIMIT,
+      isRooftopLevel: isRooftop,
       playerStartX,
+      playerStartY,
       enemies,
       platforms,
       pits,

@@ -1,16 +1,19 @@
 import { CONFIG } from '../config.js';
 
 export class Physics {
-  // Проверка пересечения двух хитбоксов
+  // 1. Проверка пересечения двух хитбоксов
   static checkCollision(a, b) {
     const overlapX = (a.x + a.width > b.x) && (b.x + b.width > a.x);
     const overlapY = (a.y + a.height > b.y) && (b.y + b.height > a.y);
     return overlapX && overlapY;
   }
 
-  // Горизонтальное упирание в твёрдые препятствия (машины)
+  // 2. Горизонтальное упирание в твёрдые препятствия
+  // Машины останавливают сбоку, а крыши домов (isOneWay) пропускают сквозь фасад
   static resolveHorizontalPlatforms(entity, platforms) {
     for (const plat of platforms) {
+      if (plat.isOneWay) continue;
+
       if (this.checkCollision(entity, plat)) {
         const entityCenterX = entity.x + entity.width / 2;
         const platCenterX = plat.x + plat.width / 2;
@@ -24,10 +27,10 @@ export class Physics {
     }
   }
 
-  // Проверка: стоит ли центр ног персонажа прямо над открытым люком или ямой
+  // 3. Проверка: стоит ли центр ног персонажа прямо над открытым люком или ямой
   static isOverPit(entity, pits) {
     const footCenterX = entity.x + entity.width / 2;
-    const edgeGrace = 14; // Небольшой запас по краям люка для честного прыжка
+    const edgeGrace = 14; // Запас по краям люка для честного прыжка
 
     for (const pit of pits) {
       const insideLeft = footCenterX > pit.x + edgeGrace;
@@ -39,39 +42,55 @@ export class Physics {
     return false;
   }
 
-  // Вертикальная гравитация + крыши машин + открытые люки и ямы
-  static applyGravityWithWorld(entity, platforms, pits, deltaTime) {
+  // 4. Вертикальная гравитация + крыши домов/машин + открытые люки и пропасти
+  static applyGravityWithWorld(entity, platforms, pits, deltaTime, hasSolidGround = true) {
+    // Запоминаем, где находились ноги персонажа до падения в этом кадре
+    const prevFootY = entity.y + entity.height;
+
     entity.velocityY += CONFIG.PHYSICS.GRAVITY * deltaTime;
     entity.y += entity.velocityY * deltaTime;
     entity.isGrounded = false;
 
-    // 1. Проверяем приземление на крышу машины
+    // Проверяем приземление на платформы (крыши домов или машины)
     for (const plat of platforms) {
       if (this.checkCollision(entity, plat)) {
-        if (entity.velocityY >= 0) {
-          entity.y = plat.y - entity.height;
-          entity.velocityY = 0;
-          entity.isGrounded = true;
+        if (plat.isOneWay) {
+          // Односторонняя крыша: ловит курьера, только если он падает сверху на неё
+          const wasAboveRoof = (plat.y + 20 >= prevFootY);
+          if (entity.velocityY >= 0 && wasAboveRoof) {
+            entity.y = plat.y - entity.height;
+            entity.velocityY = 0;
+            entity.isGrounded = true;
+          }
         } else {
-          entity.y = plat.y + plat.height;
-          entity.velocityY = 0;
+          // Обычная твёрдая платформа (машина)
+          if (entity.velocityY >= 0) {
+            entity.y = plat.y - entity.height;
+            entity.velocityY = 0;
+            entity.isGrounded = true;
+          } else {
+            entity.y = plat.y + plat.height;
+            entity.velocityY = 0;
+          }
         }
       }
     }
 
-    // 2. Проверяем асфальт (только если под ногами НЕТ открытого люка или ямы!)
-    const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
-    const overPit = this.isOverPit(entity, pits);
+    // Проверяем основной асфальт (только если это уличный уровень, а не паркур по крышам)
+    if (hasSolidGround) {
+      const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
+      const overPit = this.isOverPit(entity, pits);
 
-    if (!overPit && entity.y + entity.height >= groundY) {
-      entity.y = groundY - entity.height;
-      entity.velocityY = 0;
-      entity.isGrounded = true;
+      if (!overPit && entity.y + entity.height >= groundY) {
+        entity.y = groundY - entity.height;
+        entity.velocityY = 0;
+        entity.isGrounded = true;
+      }
     }
   }
 
-  // Метод для врагов (которые ходят по земле)
+  // 5. Упрощённый метод гравитации для врагов (которые ходят просто по земле)
   static applyGravity(entity, deltaTime) {
-    this.applyGravityWithWorld(entity, [], [], deltaTime);
+    this.applyGravityWithWorld(entity, [], [], deltaTime, true);
   }
 }

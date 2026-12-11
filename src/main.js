@@ -10,6 +10,7 @@ import { StartScreen } from './ui/startScreen.js';
 import { LEVEL_1 } from '../levels/level1.js';
 import { LEVEL_2 } from '../levels/level2.js';
 import { LEVEL_3 } from '../levels/level3.js';
+import { LEVEL_4 } from '../levels/level4.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -21,7 +22,7 @@ ctx.imageSmoothingEnabled = false;
 const input = new InputHandler();
 const startScreen = new StartScreen();
 
-const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3];
+const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
 let currentLevelIndex = 0;
 
 let gameState = 'MENU';
@@ -55,6 +56,12 @@ function loadLevel(levelIndex, resetScore = false) {
   background = new Background(levelData.backgroundImage);
   player = new Player();
   player.x = levelData.playerStartX;
+  player.hasSolidGround = !levelData.isRooftopLevel;
+
+  if (levelData.playerStartY !== null) {
+    player.y = levelData.playerStartY;
+  }
+
   enemies = levelData.enemies;
   platforms = levelData.platforms;
   pits = levelData.pits;
@@ -70,6 +77,7 @@ function loadLevel(levelIndex, resetScore = false) {
   isLevelComplete = false;
   gameState = 'PLAYING';
 }
+
 
 window.addEventListener('keydown', (event) => {
   if (gameState === 'MENU') {
@@ -170,12 +178,16 @@ function gameLoop(timestamp) {
         plat.update(worldScrollSpeed, safeDeltaTime);
       }
 
-      const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
-      if (player.y + player.height > groundY + 70) {
-        player.health = 0;
-        isGameOver = true;
-        sound.playFall();
-      }
+    // Проверка падения: в люк на улице или в пропасть между крышами
+    const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
+    const fellInStreetPit = player.hasSolidGround && (player.y + player.height > groundY + 70);
+    const fellOffRoof = !player.hasSolidGround && (player.y > CONFIG.CANVAS_HEIGHT);
+
+    if (fellInStreetPit || fellOffRoof) {
+      player.health = 0;
+      isGameOver = true;
+      sound.playFall();
+    }
 
       if (finishPoint && !isGameOver) {
         finishPoint.update(worldScrollSpeed, safeDeltaTime);
