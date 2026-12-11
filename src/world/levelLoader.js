@@ -5,6 +5,8 @@ import { Car } from '../entities/car.js';
 import { Pit } from '../entities/pit.js';
 import { RoofBlock } from '../entities/roofBlock.js';
 import { FinishPoint } from '../entities/finishPoint.js';
+import { DestructibleDoor } from '../entities/destructibleDoor.js';
+
 
 export class LevelLoader {
   static parse(levelConfig) {
@@ -18,6 +20,7 @@ export class LevelLoader {
     const tileSize = CONFIG.WORLD.TILE_SIZE;
     const enemies = [];
     const platforms = [];
+    const destructibles = []; // Сюда собираем разрушаемые двери и баррикады
     const pits = [];
     let playerStartX = CONFIG.PLAYER.START_X;
     let playerStartY = null;
@@ -75,6 +78,10 @@ export class LevelLoader {
           enemies.push(cashier);
         } else if (symbol === 'C') {
           platforms.push(new Car(worldX));
+        } else if (symbol === 'D') {
+          const door = new DestructibleDoor(worldX);
+          platforms.push(door);
+          destructibles.push(door);
         } else if (symbol === 'O') {
           pits.push(new Pit(worldX, 'manhole'));
         } else if (symbol === 'H') {
@@ -97,6 +104,7 @@ export class LevelLoader {
       playerStartY,
       enemies,
       platforms,
+      destructibles,
       pits,
       finishPoint
     };

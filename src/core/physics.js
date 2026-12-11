@@ -12,7 +12,7 @@ export class Physics {
   // Машины останавливают сбоку, а крыши домов (isOneWay) пропускают сквозь фасад
   static resolveHorizontalPlatforms(entity, platforms) {
     for (const plat of platforms) {
-      if (plat.isOneWay) continue;
+      if (plat.isOneWay || plat.isDestroyed) continue; // Пропускаем крыши и выбитые двери!
 
       if (this.checkCollision(entity, plat)) {
         const entityCenterX = entity.x + entity.width / 2;
@@ -52,7 +52,8 @@ export class Physics {
     entity.isGrounded = false;
 
     // Проверяем приземление на платформы (крыши домов или машины)
-    for (const plat of platforms) {
+        for (const plat of platforms) {
+      if (plat.isDestroyed) continue; // Выбитая дверь больше не держит
       if (this.checkCollision(entity, plat)) {
         if (plat.isOneWay) {
           // Односторонняя крыша: ловит курьера, только если он падает сверху на неё

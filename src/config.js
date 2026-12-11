@@ -109,6 +109,20 @@ export const CONFIG = {
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true
+    },
+
+        // Разрушаемая дверь / деревянная баррикада (символ 'D' на карте)
+    DOOR: {
+      WIDTH: 44,
+      HEIGHT: 260,             // Высокая дверь, чтобы нельзя было просто перепрыгнуть — нужно выбить!
+      SPRITE_IMAGE: 'assets/sprites/door.png',
+      SPRITE_WIDTH: 64,
+      SPRITE_HEIGHT: 260,
+      SPRITE_OFFSET_Y: 0,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true,
+      MAX_HEALTH: 4,           // Выбивается за 4 удара кулаком или 2 удара термосумкой!
+      SCORE_REWARD: 50         // Небольшой бонус очков за выбитую дверь
     }
   },
 

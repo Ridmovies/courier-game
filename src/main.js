@@ -34,6 +34,7 @@ let background;
 let player;
 let enemies;
 let platforms;
+let destructibles;
 let pits;
 let projectiles;
 let finishPoint;
@@ -65,6 +66,7 @@ function loadLevel(levelIndex, resetScore = false) {
 
   enemies = levelData.enemies;
   platforms = levelData.platforms;
+  destructibles = levelData.destructibles;
   pits = levelData.pits;
   projectiles = [];
   finishPoint = levelData.finishPoint;
@@ -201,6 +203,23 @@ function gameLoop(timestamp) {
       }
 
       const attackBox = player.getAttackBox();
+
+            // Проверяем удары курьера по разрушаемым дверям/баррикадам
+      for (const door of destructibles) {
+        if (door.isDestroyed || isGameOver) continue;
+
+        if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, door)) {
+          player.hasHitInCurrentSwing = true;
+          door.takeDamage(attackBox.damage);
+
+          if (door.isDestroyed) {
+            score += door.scoreReward;
+            sound.playDoorBreak();
+          } else {
+            sound.playWoodHit();
+          }
+        }
+      }
 
       for (const enemy of enemies) {
         if (enemy.isDead || isGameOver) continue;
