@@ -21,29 +21,41 @@ export const CONFIG = {
 
   // Параметры игрока
   PLAYER: {
-    WIDTH: 36,
-    HEIGHT: 56,
+    // Хитбокс (зона столкновений)
+    WIDTH: 64,
+    HEIGHT: 128,
     CROUCH_HEIGHT: 32,
-    SPRITE_IMAGE: 'assets/sprites/courier.png',
-    SPRITE_SIZE: 192,
-    SPRITE_OFFSET_Y: 0,
-    REMOVE_MAGENTA: true,
-     SHOW_HITBOX: true,     // Включаем отображение жёлтой рамки хитбокса курьера
+
+    // Настройки покадровой анимации (SpriteAnimator)
+    FRAME_WIDTH: 64,          // Ширина 1 кадра в PNG (64x64)
+    FRAME_HEIGHT: 64,         // Высота 1 кадра в PNG (64x64)
+    SCALE: 2,                 // Множитель размера на экране (64 * 3 = 192px)
+    FRAME_INTERVAL: 120,      // Скорость анимации (задержка между кадрами в мс)
+    SPRITE_OFFSET_Y: 5,       // Сдвиг вниз (+пиксели), если ноги чуть висят над дорогой
+    REMOVE_MAGENTA: true,     // Автоматическая очистка розового контура с каждой полоски
+    SHOW_HITBOX: true,        // Жёлтая рамка хитбокса
+
+    // Список анимаций (укажи свои пути к файлам и количество кадров в каждом)
+    ANIMATIONS: {
+      idle: { src: 'assets/sprites/courier/idle.png', frames: 4 },
+      run:  { src: 'assets/sprites/courier/run.png',  frames: 6 }
+    },
+
+    // Движение и бой
     SPEED: 320,
     JUMP_FORCE: 720,
     START_X: 150,
     MAX_HEALTH: 3,
     INVULNERABILITY_TIME: 1.5,
-
-    // Параметры удара кулаком
-    ATTACK_RANGE: 48,         // Длина удара перед курьером (в пикселях)
-    ATTACK_HEIGHT: 32,        // Высота зоны кулака
-    ATTACK_DURATION: 0.15,    // Сколько секунд кулак активен на экране
-    ATTACK_COOLDOWN: 0.22,    // Пауза между ударами (позволяет бить часто)
+    ATTACK_RANGE: 48,
+    ATTACK_HEIGHT: 32,
+    ATTACK_DURATION: 0.15,
+    ATTACK_COOLDOWN: 0.22,
 
     BODY_COLOR: '#222831',
     BAG_COLOR: '#FFD300'
   },
+
 
     // Параметры препятствий и платформ
   OBSTACLES: {

@@ -1,60 +1,64 @@
 import { CONFIG } from '../config.js';
 import { Physics } from '../core/physics.js';
 import { SpriteLoader } from '../core/spriteLoader.js';
+import { SpriteAnimator } from '../core/animator.js';
 import { sound } from '../core/sound.js';
 
 export class Player {
   constructor() {
-    this.width = CONFIG.PLAYER.WIDTH;
-    this.height = CONFIG.PLAYER.HEIGHT;
-    this.speed = CONFIG.PLAYER.SPEED;
+    const cfg = CONFIG.PLAYER;
 
-    this.x = CONFIG.PLAYER.START_X;
+    this.width = cfg.WIDTH;
+    this.height = cfg.HEIGHT;
+    this.speed = cfg.SPEED;
+
+    this.x = cfg.START_X;
     this.y = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT - this.height;
 
     this.velocityY = 0;
     this.isGrounded = true;
     this.isCrouching = false;
-    this.facing = 1;
+    this.facing = 1; // 1 — вправо, -1 — влево
 
     // Здоровье и неуязвимость
-    this.maxHealth = CONFIG.PLAYER.MAX_HEALTH;
+    this.maxHealth = cfg.MAX_HEALTH;
     this.health = this.maxHealth;
     this.invulnerableTimer = 0;
 
-    // Боевая система (удар кулаком)
+    // Боевая система
     this.isAttacking = false;
     this.attackTimer = 0;
     this.attackCooldownTimer = 0;
-    this.hasHitInCurrentSwing = false; // Чтобы один замах не бил врага дважды за 0.15 сек
+    this.hasHitInCurrentSwing = false;
 
-    // Загрузка спрайта
-    this.sprite = null;
-    this.isSpriteLoaded = false;
+    // Инициализируем твой модуль покадровой анимации
+    this.animator = new SpriteAnimator(cfg.FRAME_WIDTH, cfg.FRAME_HEIGHT, cfg.SCALE);
+    this.animator.frameInterval = cfg.FRAME_INTERVAL;
+    this.hasLoadedAnyAnim = false;
 
-    SpriteLoader.loadCleanSprite(
-      CONFIG.PLAYER.SPRITE_IMAGE,
-      CONFIG.PLAYER.REMOVE_MAGENTA,
-      (cleanedSprite) => {
-        this.sprite = cleanedSprite;
-        this.isSpriteLoaded = true;
-      }
-    );
+    // Загружаем все полоски анимаций из конфига через очиститель розового контура
+    for (const [animName, animData] of Object.entries(cfg.ANIMATIONS)) {
+      SpriteLoader.loadCleanSprite(
+        animData.src,
+        cfg.REMOVE_MAGENTA,
+        (cleanedSheet) => {
+          this.animator.addAnimation(animName, cleanedSheet, animData.frames);
+          this.hasLoadedAnyAnim = true;
+        }
+      );
+    }
   }
 
-  // Возвращает прямоугольник удара перед курьером (или null, если сейчас не бьёт)
   getAttackBox() {
     if (!this.isAttacking) return null;
 
     const range = CONFIG.PLAYER.ATTACK_RANGE;
     const height = CONFIG.PLAYER.ATTACK_HEIGHT;
 
-    // Если смотрим вправо — кулак справа от тела; если влево — слева
     const boxX = this.facing === 1
       ? this.x + this.width
       : this.x - range;
 
-    // По высоте кулак находится на уровне груди/плеч
     const boxY = this.y + Math.round((this.height - height) / 2);
 
     return {
@@ -100,38 +104,35 @@ export class Player {
     }
 
     let worldScrollSpeed = 0;
-    const prevX = this.x; // Запоминаем позицию до шага
+    const prevX = this.x;
+    let isMovingHorizontally = false;
 
     // 1. Движение влево
     if (input.keys.left) {
       this.x -= this.speed * deltaTime;
       this.facing = -1;
+      isMovingHorizontally = true;
     }
 
     // 2. Движение вправо
     if (input.keys.right) {
       this.facing = 1;
+      isMovingHorizontally = true;
 
       if (this.x < CONFIG.WORLD.CAMERA_THRESHOLD_X) {
         this.x += this.speed * deltaTime;
       } else {
-        // Временно сдвигаем курьера вперёд, чтобы проверить, не упёрся ли он в машину
         this.x += this.speed * deltaTime;
         worldScrollSpeed = this.speed;
       }
     }
 
-    // Проверяем, не врезался ли курьер сбоку в машину
     Physics.resolveHorizontalPlatforms(this, platforms);
 
-    // Если курьер на границе камеры: возвращаем его X на границу,
-    // но если он упёрся в машину сбоку — останавливаем прокрутку мира!
     if (input.keys.right && prevX >= CONFIG.WORLD.CAMERA_THRESHOLD_X) {
       if (this.x < prevX + this.speed * deltaTime - 1) {
-        // Упёрлись в препятствие! Мир больше не едет вперёд
         worldScrollSpeed = 0;
       } else {
-        // Путь свободен — фиксируем курьера на границе камеры, едет сам мир
         this.x = CONFIG.WORLD.CAMERA_THRESHOLD_X;
       }
     }
@@ -149,22 +150,33 @@ export class Player {
       this.height = CONFIG.PLAYER.HEIGHT;
     }
 
-    // 4. Прыжок (работает и с асфальта, и с крыши машины!)
+    // 4. Прыжок
     if (input.keys.jump && this.isGrounded && !this.isCrouching) {
       this.velocityY = -CONFIG.PLAYER.JUMP_FORCE;
       this.isGrounded = false;
       sound.playJump();
     }
 
-    // 5. Гравитация с учётом крыш автомобилей
+    // 5. Гравитация
     Physics.applyGravityWithPlatforms(this, platforms, deltaTime);
 
     // 6. Ограничение левого края
     if (this.x < 0) this.x = 0;
 
+    // 7. Управление аниматором (направление, выбор состояния и смена кадров)
+    this.animator.flipX = (this.facing === -1);
+
+    if (isMovingHorizontally && this.isGrounded) {
+      this.animator.play('run');
+    } else {
+      this.animator.play('idle');
+    }
+
+    // Переводим deltaTime из секунд в миллисекунды для SpriteAnimator
+    this.animator.update(deltaTime * 1000);
+
     return worldScrollSpeed;
   }
-
 
   draw(ctx) {
     // Эффект мигания при неуязвимости
@@ -172,30 +184,23 @@ export class Player {
       return;
     }
 
-    if (this.isSpriteLoaded) {
-      const spriteW = CONFIG.PLAYER.SPRITE_SIZE;
-      const spriteH = this.isCrouching
-        ? Math.round(CONFIG.PLAYER.SPRITE_SIZE * 0.65)
-        : CONFIG.PLAYER.SPRITE_SIZE;
+    if (this.hasLoadedAnyAnim) {
+      const cfg = CONFIG.PLAYER;
+      const finalWidth = cfg.FRAME_WIDTH * cfg.SCALE;
+      const finalHeight = cfg.FRAME_HEIGHT * cfg.SCALE;
 
-      const drawX = Math.round(this.x + (this.width - spriteW) / 2);
-      const drawY = Math.round((this.y + this.height) - spriteH + CONFIG.PLAYER.SPRITE_OFFSET_Y);
+      // Выравниваем спрайт по центру хитбокса (X) и по ногам (Y)
+      const drawX = Math.round(this.x + (this.width - finalWidth) / 2);
+      const drawY = Math.round((this.y + this.height) - finalHeight + cfg.SPRITE_OFFSET_Y);
 
-      ctx.save();
-      if (this.facing === -1) {
-        ctx.translate(drawX + spriteW / 2, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(this.sprite, -spriteW / 2, drawY, spriteW, spriteH);
-      } else {
-        ctx.drawImage(this.sprite, drawX, drawY, spriteW, spriteH);
-      }
-      ctx.restore();
+      this.animator.draw(ctx, drawX, drawY);
     } else {
+      // Запасной примитив, пока спрайты не загружены
       ctx.fillStyle = CONFIG.PLAYER.BODY_COLOR;
       ctx.fillRect(Math.round(this.x), Math.round(this.y), this.width, this.height);
     }
 
-    // Визуальный эффект удара кулаком (вылетающий пиксельный кулак + след движения)
+    // Визуальный эффект удара кулаком
     if (this.isAttacking) {
       const attackBox = this.getAttackBox();
       const fistSize = 18;
@@ -204,7 +209,6 @@ export class Player {
         ? Math.round(attackBox.x + attackBox.width - fistSize)
         : Math.round(attackBox.x);
 
-      // Белый след замаха (motion trail)
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.fillRect(
         Math.round(attackBox.x),
@@ -213,15 +217,15 @@ export class Player {
         fistSize - 8
       );
 
-      // Сам кулак (в тёмной перчатке с жёлтой обводкой)
       ctx.fillStyle = '#FFD300';
       ctx.fillRect(fistX - 2, fistY - 2, fistSize + 4, fistSize + 4);
       ctx.fillStyle = '#222831';
       ctx.fillRect(fistX, fistY, fistSize, fistSize);
     }
 
+    // Жёлтая рамка хитбокса
     if (CONFIG.PLAYER.SHOW_HITBOX) {
-      ctx.strokeStyle = '#00FF00';
+      ctx.strokeStyle = '#FFD300';
       ctx.lineWidth = 2;
       ctx.strokeRect(Math.round(this.x), Math.round(this.y), this.width, this.height);
     }
