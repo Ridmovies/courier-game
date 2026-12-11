@@ -173,15 +173,28 @@ function gameLoop(timestamp) {
 
       if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, enemy)) {
         player.hasHitInCurrentSwing = true;
-        enemy.takeDamage(1, player.facing);
-        sound.playPunchHit();
+
+        // Наносим 1 урон кулаком или 2 урона термосумкой!
+        enemy.takeDamage(attackBox.damage, player.facing);
+
+        if (attackBox.type === 'bag') {
+          // Дополнительное отбрасывание и мощный звук при ударе термосумкой
+          if (enemy.anchorX !== undefined) {
+            enemy.anchorX += player.facing * 45;
+          } else {
+            enemy.x += player.facing * 45;
+          }
+          sound.playBagHit();
+        } else {
+          sound.playPunchHit();
+        }
 
         if (enemy.isDead) {
           const reward = enemy.scoreReward || CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
           score += reward;
         }
         continue;
-      }
+      }    
 
       if (Physics.checkCollision(player, enemy)) {
         const wasDamaged = player.takeDamage(1);

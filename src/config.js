@@ -44,15 +44,27 @@ export const CONFIG = {
     },
 
     // Движение и бой
-    SPEED: 320,
+    SPEED: 320,               // Обычная стартовая скорость бега
+    MAX_RUN_SPEED: 540,       // Максимальная скорость спринта (~в 1.7 раза быстрее)
+    RUN_ACCEL_TIME: 1.8,      // За сколько секунд непрерывного бега курьер разгоняется до максимума
+
     JUMP_FORCE: 720,
     START_X: 150,
     MAX_HEALTH: 3,
     INVULNERABILITY_TIME: 1.5,
+    // Параметры быстрого удара кулаком (Пробел)
     ATTACK_RANGE: 48,
     ATTACK_HEIGHT: 32,
     ATTACK_DURATION: 0.15,
     ATTACK_COOLDOWN: 0.22,
+    ATTACK_DAMAGE: 1,
+
+    // Параметры мощного удара жёлтой термосумкой (E или Shift)
+    BAG_ATTACK_RANGE: 76,         // Сумка бьёт дальше, чем кулак
+    BAG_ATTACK_HEIGHT: 52,        // Широкий размах по вертикали
+    BAG_ATTACK_DURATION: 0.24,    // Размах чуть дольше и ощутимее
+    BAG_ATTACK_COOLDOWN: 0.55,    // Перезарядка тяжёлого удара
+    BAG_ATTACK_DAMAGE: 2,         // Сносит сразу 2 жизни!
 
     BODY_COLOR: '#222831',
     BAG_COLOR: '#FFD300'
