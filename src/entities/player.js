@@ -163,13 +163,20 @@ export class Player {
     // 6. Ограничение левого края
     if (this.x < 0) this.x = 0;
 
-    // 7. Управление аниматором (направление, выбор состояния и смена кадров)
+    // 7. Управление аниматором (приоритет: Удар -> Прыжок -> Бег -> Покой)
     this.animator.flipX = (this.facing === -1);
 
-    if (isMovingHorizontally && this.isGrounded) {
+    if (this.isAttacking && this.animator.hasAnimation('punch')) {
+      this.animator.play('punch');
+    } else if (!this.isGrounded && this.animator.hasAnimation('jump')) {
+      this.animator.play('jump');
+    } else if (isMovingHorizontally && this.isGrounded && this.animator.hasAnimation('run')) {
       this.animator.play('run');
-    } else {
+    } else if (this.animator.hasAnimation('idle')) {
       this.animator.play('idle');
+    } else if (this.animator.hasAnimation('run')) {
+      // Запасной вариант: если idle.png ещё не нарисован, но есть run.png
+      this.animator.play('run');
     }
 
     // Переводим deltaTime из секунд в миллисекунды для SpriteAnimator

@@ -23,6 +23,19 @@ export class SpriteAnimator {
     }
   }
 
+    // Проверяет, загружена ли такая анимация (чтобы не переключаться на пустоту)
+  hasAnimation(name) {
+    return Boolean(this.animations[name] && this.animations[name].image);
+  }
+
+  play(name) {
+    if (this.currentAnimName !== name && this.animations[name]) {
+      this.currentAnimName = name;
+      this.currentFrame = 0;
+      this.frameTimer = 0;
+    }
+  }
+
   play(name) {
     if (this.currentAnimName !== name && this.animations[name]) {
       this.currentAnimName = name;

@@ -35,10 +35,12 @@ export const CONFIG = {
     REMOVE_MAGENTA: true,     // Автоматическая очистка розового контура с каждой полоски
     SHOW_HITBOX: true,        // Жёлтая рамка хитбокса
 
-    // Список анимаций (укажи свои пути к файлам и количество кадров в каждом)
+    // Список анимаций (укажи количество кадров в каждой горизонтальной полоске)
     ANIMATIONS: {
-      idle: { src: 'assets/sprites/courier/idle.png', frames: 4 },
-      run:  { src: 'assets/sprites/courier/run.png',  frames: 6 }
+      idle:  { src: 'assets/sprites/courier/idle.png',  frames: 10 },
+      run:   { src: 'assets/sprites/courier/run.png',   frames: 12 },
+      jump:  { src: 'assets/sprites/courier/jump.png',  frames: 8 },
+      punch: { src: 'assets/sprites/courier/punch.png', frames: 3 }
     },
 
     // Движение и бой
