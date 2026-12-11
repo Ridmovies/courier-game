@@ -116,6 +116,27 @@ export const CONFIG = {
       START_X: 900,
       MAX_HEALTH: 3,          // Гопник падает с 2 ударов
       SCORE_REWARD: 100       // Сколько очков дают за победу над гопником
+    },
+        // Новый враг: Продавщица в супермаркете (символ 'S' на карте)
+    CASHIER: {
+      WIDTH: 64,
+      HEIGHT: 128,
+      SPRITE_IMAGE: 'assets/sprites/cashier.png',
+      SPRITE_SIZE: 128,
+      SPRITE_OFFSET_Y: 5,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true,
+      MAX_HEALTH: 3,
+      SCORE_REWARD: 150,
+
+      // Настройки броска банок навесом
+      THROW_INTERVAL: 2.1,      // Бросает новую банку каждые 2.1 секунды
+      THROW_RANGE: 750,         // Начинает кидать, когда курьер ближе 750px
+      CAN_SPEED_X: 340,         // Скорость полёта банки влево
+      CAN_THROW_FORCE: 620,     // Сила подброса банки вверх (образует навес/дугу)
+      CAN_WIDTH: 24,
+      CAN_HEIGHT: 28,
+      CAN_SPRITE: 'assets/sprites/can.png'
     }
   },
 
@@ -130,5 +151,13 @@ export const CONFIG = {
     REMOVE_MAGENTA: true,
     SHOW_HITBOX: true,        // Яркая зелёная рамка хитбокса финиша
     BONUS_SCORE: 500          // Бонус очков за успешную доставку заказа!
+  },
+
+    // Настройки стартового экрана (главного меню)
+  MENU: {
+    GAME_TITLE: 'КУРЬЕР: ДОСТАВКА ЛЮБОЙ ЦЕНОЙ',
+    SUBTITLE: '16-BIT ARCADE ACTION',
+    BACKGROUND_IMAGE: 'assets/backgrounds/menu_bg.png' // Будущая картинка для заставки (1280x720)
   }
+
 };

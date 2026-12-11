@@ -6,8 +6,10 @@ import { Player } from './entities/player.js';
 import { Background } from './world/background.js';
 import { LevelLoader } from './world/levelLoader.js';
 import { HUD } from './ui/hud.js';
+import { StartScreen } from './ui/startScreen.js';
 import { LEVEL_1 } from '../levels/level1.js';
 import { LEVEL_2 } from '../levels/level2.js';
+import { LEVEL_3 } from '../levels/level3.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -17,15 +19,22 @@ canvas.height = CONFIG.CANVAS_HEIGHT;
 ctx.imageSmoothingEnabled = false;
 
 const input = new InputHandler();
+const startScreen = new StartScreen();
 
-const LEVELS = [LEVEL_1, LEVEL_2];
+// Теперь в игре 3 уровня!
+const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3];
 let currentLevelIndex = 0;
+
+let gameState = 'MENU';
+let levelInput = '1';
+let menuErrorMessage = '';
 
 let background;
 let player;
 let enemies;
 let platforms;
 let pits;
+let projectiles; // Массив летящих банок
 let finishPoint;
 let currentLevelName = '';
 let score = 0;
@@ -44,6 +53,7 @@ function loadLevel(levelIndex, resetScore = false) {
   enemies = levelData.enemies;
   platforms = levelData.platforms;
   pits = levelData.pits;
+  projectiles = [];
   finishPoint = levelData.finishPoint;
 
   if (resetScore) {
@@ -52,26 +62,61 @@ function loadLevel(levelIndex, resetScore = false) {
 
   isGameOver = false;
   isLevelComplete = false;
+  gameState = 'PLAYING';
 }
 
 window.addEventListener('keydown', (event) => {
+  if (gameState === 'MENU') {
+    if (event.key >= '0' && event.key <= '9') {
+      if (2 > levelInput.length) {
+        levelInput += event.key;
+        menuErrorMessage = '';
+      }
+      return;
+    }
+
+    if (event.code === 'Backspace') {
+      levelInput = levelInput.slice(0, -1);
+      menuErrorMessage = '';
+      return;
+    }
+
+    if (event.code === 'Enter') {
+      const chosenNumber = parseInt(levelInput, 10);
+      const targetIndex = chosenNumber - 1;
+
+      if (!isNaN(chosenNumber) && chosenNumber >= 1 && LEVELS.length > targetIndex) {
+        menuErrorMessage = '';
+        loadLevel(targetIndex, true);
+      } else {
+        menuErrorMessage = `ТАКОГО УРОВНЯ НЕТ! (Доступно: 1–${LEVELS.length})`;
+        sound.playHit();
+      }
+    }
+    return;
+  }
+
+  if (event.code === 'Escape') {
+    gameState = 'MENU';
+    menuErrorMessage = '';
+    return;
+  }
+
   if (isGameOver && (event.code === 'KeyR' || event.code === 'Enter')) {
     loadLevel(currentLevelIndex, true);
     return;
   }
 
   if (isLevelComplete) {
-    const hasNextLevel = currentLevelIndex + 1 < LEVELS.length;
+    const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
 
     if (hasNextLevel && (event.code === 'Enter' || event.code === 'Space')) {
       loadLevel(currentLevelIndex + 1, false);
     } else if (!hasNextLevel && (event.code === 'KeyR' || event.code === 'Enter')) {
-      loadLevel(0, true);
+      gameState = 'MENU';
     }
   }
 });
-
-loadLevel(0, true);
 
 let lastTime = 0;
 
@@ -81,6 +126,12 @@ function gameLoop(timestamp) {
   const safeDeltaTime = Math.min(deltaTime, 0.1);
 
   ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+  if (gameState === 'MENU') {
+    startScreen.draw(ctx, levelInput, menuErrorMessage);
+    requestAnimationFrame(gameLoop);
+    return;
+  }
 
   if (!isGameOver && !isLevelComplete) {
     const worldScrollSpeed = player.update(input, platforms, pits, safeDeltaTime);
@@ -95,7 +146,6 @@ function gameLoop(timestamp) {
       plat.update(worldScrollSpeed, safeDeltaTime);
     }
 
-    // Проверяем: не провалился ли курьер в открытый люк или яму
     const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
     if (player.y + player.height > groundY + 70) {
       player.health = 0;
@@ -115,10 +165,11 @@ function gameLoop(timestamp) {
 
     const attackBox = player.getAttackBox();
 
+    // Обновляем всех врагов (и Гопников, и Продавщиц)
     for (const enemy of enemies) {
       if (enemy.isDead || isGameOver) continue;
 
-      enemy.update(worldScrollSpeed, safeDeltaTime);
+      enemy.update(worldScrollSpeed, safeDeltaTime, player.x, projectiles);
 
       if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, enemy)) {
         player.hasHitInCurrentSwing = true;
@@ -126,7 +177,8 @@ function gameLoop(timestamp) {
         sound.playPunchHit();
 
         if (enemy.isDead) {
-          score += CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
+          const reward = enemy.scoreReward || CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
+          score += reward;
         }
         continue;
       }
@@ -144,9 +196,30 @@ function gameLoop(timestamp) {
         }
       }
     }
+
+    // Обновляем все летящие банки и проверяем попадание в курьера
+    for (const proj of projectiles) {
+      if (!proj.isActive || isGameOver) continue;
+
+      proj.update(worldScrollSpeed, safeDeltaTime);
+
+      if (Physics.checkCollision(player, proj)) {
+        proj.isActive = false; // Банка разбилась/исчезла при попадании
+        const wasDamaged = player.takeDamage(1);
+
+        if (wasDamaged) {
+          if (player.health <= 0) {
+            isGameOver = true;
+            sound.playGameOver();
+          } else {
+            sound.playHit();
+          }
+        }
+      }
+    }
   }
 
-  // Отрисовка по слоям: фон -> люки и ямы -> машины -> финиш -> враги -> курьер -> интерфейс
+  // Отрисовка
   background.draw(ctx);
 
   for (const pit of pits) {
@@ -165,9 +238,13 @@ function gameLoop(timestamp) {
     enemy.draw(ctx);
   }
 
+  for (const proj of projectiles) {
+    proj.draw(ctx);
+  }
+
   player.draw(ctx);
 
-  const hasNextLevel = currentLevelIndex + 1 < LEVELS.length;
+  const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
   HUD.draw(ctx, player.health, player.maxHealth, score, currentLevelName, isGameOver, isLevelComplete, hasNextLevel);
 
   requestAnimationFrame(gameLoop);
