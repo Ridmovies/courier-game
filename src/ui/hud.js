@@ -1,8 +1,7 @@
 import { CONFIG } from '../config.js';
 
 export class HUD {
-  // Главный метод отрисовки интерфейса
-  static draw(ctx, health, maxHealth, score, isGameOver, isLevelComplete = false) {
+  static draw(ctx, health, maxHealth, score, levelName, isGameOver, isLevelComplete = false, hasNextLevel = false) {
     // 1. Рисуем 3 сердечка сверху слева
     const startX = 24;
     const startY = 24;
@@ -13,11 +12,20 @@ export class HUD {
       this.drawPixelHeart(ctx, startX + i * spacing, startY, isFull);
     }
 
-    // 2. Рисуем счётчик SCORE сверху справа
+    // 2. Рисуем название текущего уровня сверху по центру
     ctx.save();
+    ctx.font = 'bold 20px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    ctx.fillStyle = '#111111';
+    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2 + 2, 28);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2, 26);
+
+    // 3. Рисуем счётчик SCORE сверху справа
     ctx.font = 'bold 26px "Courier New", monospace';
     ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
 
     const scoreText = `SCORE: ${String(score).padStart(4, '0')}`;
 
@@ -28,27 +36,36 @@ export class HUD {
     ctx.fillText(scoreText, CONFIG.CANVAS_WIDTH - 24, 24);
     ctx.restore();
 
-    // 3. Показываем экран поражения или победы
+    // 4. Экраны завершения
     if (isGameOver) {
       this.drawEndScreen(
         ctx,
         'GAME OVER',
         '#E63946',
         `ИТОГОВЫЙ СЧЁТ: ${score}`,
-        'Нажми [R] или [Enter], чтобы попробовать снова'
+        'Нажми [R] или [Enter], чтобы начать уровень заново'
       );
     } else if (isLevelComplete) {
-      this.drawEndScreen(
-        ctx,
-        'ЗАКАЗ ДОСТАВЛЕН!',
-        '#2ECC71',
-        `УРОВЕНЬ ПРОЙДЕН! СЧЁТ: ${score}`,
-        'Нажми [R] или [Enter], чтобы сыграть ещё раз'
-      );
+      if (hasNextLevel) {
+        this.drawEndScreen(
+          ctx,
+          'ЗАКАЗ ДОСТАВЛЕН!',
+          '#2ECC71',
+          `ТЕКУЩИЙ СЧЁТ: ${score}`,
+          'Нажми [Enter] или [Space] для перехода на следующий уровень'
+        );
+      } else {
+        this.drawEndScreen(
+          ctx,
+          'ВСЕ ЗАКАЗЫ ВЫПОЛНЕНЫ!',
+          '#FFD300',
+          `ПОБЕДА! ИТОГОВЫЙ СЧЁТ: ${score}`,
+          'Нажми [R], чтобы начать с 1-го уровня'
+        );
+      }
     }
   }
 
-  // Отрисовка одного 16-битного пиксельного сердечка
   static drawPixelHeart(ctx, x, y, isFull) {
     const pixelSize = 5;
     const pattern = [
@@ -94,7 +111,6 @@ export class HUD {
     }
   }
 
-  // Универсальный экран завершения (для победы и поражения)
   static drawEndScreen(ctx, title, titleColor, subtitle, hint) {
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
@@ -103,7 +119,7 @@ export class HUD {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    ctx.font = 'bold 58px "Courier New", monospace';
+    ctx.font = 'bold 54px "Courier New", monospace';
     ctx.fillStyle = titleColor;
     ctx.fillText(title, CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT / 2 - 45);
 

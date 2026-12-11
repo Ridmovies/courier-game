@@ -1,13 +1,20 @@
 import { CONFIG } from '../config.js';
 import { Gopnik } from '../entities/gopnik.js';
 import { Car } from '../entities/car.js';
+import { Pit } from '../entities/pit.js';
 import { FinishPoint } from '../entities/finishPoint.js';
 
 export class LevelLoader {
-  static parse(asciiMap) {
+  static parse(levelConfig) {
+    if (levelConfig.groundHeight !== undefined) {
+      CONFIG.GROUND_HEIGHT = levelConfig.groundHeight;
+    }
+
+    const asciiMap = levelConfig.map;
     const tileSize = CONFIG.WORLD.TILE_SIZE;
     const enemies = [];
     const platforms = [];
+    const pits = []; // Сюда собираем открытые люки и раскопанный асфальт
     let playerStartX = CONFIG.PLAYER.START_X;
     let finishPoint = null;
 
@@ -24,6 +31,10 @@ export class LevelLoader {
           enemies.push(new Gopnik(worldX));
         } else if (symbol === 'C') {
           platforms.push(new Car(worldX));
+        } else if (symbol === 'O') {
+          pits.push(new Pit(worldX, 'manhole'));
+        } else if (symbol === 'H') {
+          pits.push(new Pit(worldX, 'trench'));
         } else if (symbol === 'F') {
           finishPoint = new FinishPoint(worldX);
         }
@@ -31,9 +42,12 @@ export class LevelLoader {
     }
 
     return {
+      name: levelConfig.name,
+      backgroundImage: levelConfig.backgroundImage,
       playerStartX,
       enemies,
       platforms,
+      pits,
       finishPoint
     };
   }

@@ -80,7 +80,7 @@ export class Player {
     return true;
   }
 
-  update(input, platforms, deltaTime) {
+  update(input, platforms, pits, deltaTime) {
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer -= deltaTime;
     }
@@ -157,8 +157,8 @@ export class Player {
       sound.playJump();
     }
 
-    // 5. Гравитация
-    Physics.applyGravityWithPlatforms(this, platforms, deltaTime);
+    // 5. Гравитация с учётом крыш автомобилей и открытых люков
+    Physics.applyGravityWithWorld(this, platforms, pits, deltaTime);
 
     // 6. Ограничение левого края
     if (this.x < 0) this.x = 0;

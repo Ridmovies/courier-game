@@ -8,7 +8,7 @@ export class Physics {
     return overlapX && overlapY;
   }
 
-  // Горизонтальное упирание в твёрдые препятствия (чтобы не проходить сквозь машину сбоку)
+  // Горизонтальное упирание в твёрдые препятствия (машины)
   static resolveHorizontalPlatforms(entity, platforms) {
     for (const plat of platforms) {
       if (this.checkCollision(entity, plat)) {
@@ -16,50 +16,62 @@ export class Physics {
         const platCenterX = plat.x + plat.width / 2;
 
         if (platCenterX > entityCenterX) {
-          // Курьер слева от машины — упираем в левый бампер
           entity.x = plat.x - entity.width;
         } else {
-          // Курьер справа от машины — упираем в правый бампер
           entity.x = plat.x + plat.width;
         }
       }
     }
   }
 
-  // Вертикальная гравитация + приземление на крышу машины или на асфальт
-  static applyGravityWithPlatforms(entity, platforms, deltaTime) {
+  // Проверка: стоит ли центр ног персонажа прямо над открытым люком или ямой
+  static isOverPit(entity, pits) {
+    const footCenterX = entity.x + entity.width / 2;
+    const edgeGrace = 14; // Небольшой запас по краям люка для честного прыжка
+
+    for (const pit of pits) {
+      const insideLeft = footCenterX > pit.x + edgeGrace;
+      const insideRight = (pit.x + pit.width - edgeGrace) > footCenterX;
+      if (insideLeft && insideRight) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Вертикальная гравитация + крыши машин + открытые люки и ямы
+  static applyGravityWithWorld(entity, platforms, pits, deltaTime) {
     entity.velocityY += CONFIG.PHYSICS.GRAVITY * deltaTime;
     entity.y += entity.velocityY * deltaTime;
     entity.isGrounded = false;
 
-    // 1. Проверяем приземление на крышу машины или удар головой снизу
+    // 1. Проверяем приземление на крышу машины
     for (const plat of platforms) {
       if (this.checkCollision(entity, plat)) {
         if (entity.velocityY >= 0) {
-          // Падаем сверху на крышу машины — ставим курьера ровно на неё!
           entity.y = plat.y - entity.height;
           entity.velocityY = 0;
           entity.isGrounded = true;
         } else {
-          // Прыгнули снизу — упираемся головой в днище
           entity.y = plat.y + plat.height;
           entity.velocityY = 0;
         }
       }
     }
 
-    // 2. Проверяем приземление на основной асфальт
+    // 2. Проверяем асфальт (только если под ногами НЕТ открытого люка или ямы!)
     const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
+    const overPit = this.isOverPit(entity, pits);
 
-    if (entity.y + entity.height >= groundY) {
+    if (!overPit && entity.y + entity.height >= groundY) {
       entity.y = groundY - entity.height;
       entity.velocityY = 0;
       entity.isGrounded = true;
     }
   }
 
-  // Метод для врагов (которые ходят просто по земле)
+  // Метод для врагов (которые ходят по земле)
   static applyGravity(entity, deltaTime) {
-    this.applyGravityWithPlatforms(entity, [], deltaTime);
+    this.applyGravityWithWorld(entity, [], [], deltaTime);
   }
 }

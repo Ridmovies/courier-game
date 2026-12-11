@@ -61,34 +61,58 @@ export const CONFIG = {
   OBSTACLES: {
     CAR: {
       // Хитбокс автомобиля (широкий и невысокий, чтобы легко запрыгивать сверху)
-      WIDTH: 180,
-      HEIGHT: 68,
+      WIDTH: 200,
+      HEIGHT: 100,
 
       // Путь к будущей PNG-картинке машины (пока файла нет — рисуется хитбокс-примитив)
       SPRITE_IMAGE: 'assets/sprites/taxi.png',
-      SPRITE_WIDTH: 220,
-      SPRITE_HEIGHT: 110,
+      SPRITE_WIDTH: 200,
+      SPRITE_HEIGHT: 100,
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true       // Включаем яркую рамку хитбокса машины
+    },
+        // Открытый канализационный люк (символ 'O' на карте)
+    MANHOLE: {
+      WIDTH: 76,               // Ширина провала (легко перепрыгнуть с разбега)
+      HEIGHT: 24,              // Визуальная глубина нарисованного люка на дороге
+      SPRITE_IMAGE: 'assets/sprites/manhole.png',
+      SPRITE_WIDTH: 96,
+      SPRITE_HEIGHT: 36,
+      SPRITE_OFFSET_Y: 0,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true
+    },
+
+    // Раскопанный асфальт / стройка (символ 'H' на карте)
+    TRENCH: {
+      WIDTH: 140,              // Широкая яма на дороге (нужен хороший прыжок)
+      HEIGHT: 34,
+      SPRITE_IMAGE: 'assets/sprites/trench.png',
+      SPRITE_WIDTH: 160,
+      SPRITE_HEIGHT: 64,
+      SPRITE_OFFSET_Y: 0,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true
     }
   },
 
   // Параметры врагов
   ENEMIES: {
     GOPNIK: {
-      WIDTH: 44,
-      HEIGHT: 90,
+      // Хитбокс точно такого же размера, как у главного героя (64x128)
+      WIDTH: 64,
+      HEIGHT: 128,
       SPRITE_IMAGE: 'assets/sprites/gopnik.png',
-      SPRITE_SIZE: 192,
-      SPRITE_OFFSET_Y: 0,
+      SPRITE_SIZE: 128,
+      SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true,
       // Движение и патрулирование
       SPEED: 135,              // Увеличили скорость с 70 до 135 — теперь двигаются бодрее
       PATROL_DISTANCE: 120,
       START_X: 900,
-      MAX_HEALTH: 2,          // Гопник падает с 2 ударов
+      MAX_HEALTH: 3,          // Гопник падает с 2 ударов
       SCORE_REWARD: 100       // Сколько очков дают за победу над гопником
     }
   },
