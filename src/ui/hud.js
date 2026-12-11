@@ -1,27 +1,40 @@
 import { CONFIG } from '../config.js';
 
 export class HUD {
-  static draw(ctx, health, maxHealth, score, levelName, isGameOver, isLevelComplete = false, hasNextLevel = false) {
+  static draw(ctx, health, maxHealth, score, levelName, timeLeft, isGameOver, isTimeOut = false, isLevelComplete = false, hasNextLevel = false) {
     // 1. Рисуем 3 сердечка сверху слева
     const startX = 24;
     const startY = 24;
     const spacing = 46;
 
-    for (let i = 0; i < maxHealth; i++) {
-      const isFull = i < health;
+    for (let i = 0; maxHealth > i; i++) {
+      const isFull = health > i;
       this.drawPixelHeart(ctx, startX + i * spacing, startY, isFull);
     }
 
-    // 2. Рисуем название текущего уровня сверху по центру
+    // 2. Рисуем название уровня и обратный отсчёт таймера сверху по центру
     ctx.save();
     ctx.font = 'bold 20px "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
     ctx.fillStyle = '#111111';
-    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2 + 2, 28);
+    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2 + 2, 22);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2, 26);
+    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2, 20);
+
+    // Отображение таймера доставки
+    const displaySeconds = Math.max(0, Math.ceil(timeLeft));
+    const isUrgent = (10 >= displaySeconds) && (displaySeconds > 0);
+    const blinkRed = isUrgent && (Math.floor(timeLeft * 6) % 2 === 0);
+
+    const timeText = `TIME: ${String(displaySeconds).padStart(2, '0')}`;
+    ctx.font = 'bold 28px "Courier New", monospace';
+
+    ctx.fillStyle = '#111111';
+    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2 + 2, 50);
+    ctx.fillStyle = isUrgent ? (blinkRed ? '#E63946' : '#FFD300') : '#2ECC71';
+    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2, 48);
 
     // 3. Рисуем счётчик SCORE сверху справа
     ctx.font = 'bold 26px "Courier New", monospace';
@@ -36,15 +49,25 @@ export class HUD {
     ctx.fillText(scoreText, CONFIG.CANVAS_WIDTH - 24, 24);
     ctx.restore();
 
-    // 4. Экраны завершения
+    // 4. Экраны завершения (опоздание, поражение или победа)
     if (isGameOver) {
-      this.drawEndScreen(
-        ctx,
-        'GAME OVER',
-        '#E63946',
-        `ИТОГОВЫЙ СЧЁТ: ${score}`,
-        'Нажми [R] или [Enter], чтобы начать уровень заново'
-      );
+      if (isTimeOut) {
+        this.drawEndScreen(
+          ctx,
+          'ВРЕМЯ ВЫШЛО!',
+          '#E63946',
+          'Вы не успели доставить посылку вовремя',
+          'Нажми [R] или [Enter], чтобы попробовать снова'
+        );
+      } else {
+        this.drawEndScreen(
+          ctx,
+          'GAME OVER',
+          '#E63946',
+          `ИТОГОВЫЙ СЧЁТ: ${score}`,
+          'Нажми [R] или [Enter], чтобы начать уровень заново'
+        );
+      }
     } else if (isLevelComplete) {
       if (hasNextLevel) {
         this.drawEndScreen(
@@ -60,7 +83,7 @@ export class HUD {
           'ВСЕ ЗАКАЗЫ ВЫПОЛНЕНЫ!',
           '#FFD300',
           `ПОБЕДА! ИТОГОВЫЙ СЧЁТ: ${score}`,
-          'Нажми [R], чтобы начать с 1-го уровня'
+          'Нажми [R], чтобы вернуться в меню'
         );
       }
     }
@@ -78,8 +101,8 @@ export class HUD {
     ];
 
     ctx.fillStyle = '#1A1A1A';
-    for (let row = 0; row < pattern.length; row++) {
-      for (let col = 0; col < pattern[row].length; col++) {
+    for (let row = 0; pattern.length > row; row++) {
+      for (let col = 0; pattern[row].length > col; col++) {
         if (pattern[row][col] === '1') {
           ctx.fillRect(
             x + col * pixelSize - 2,
@@ -92,8 +115,8 @@ export class HUD {
     }
 
     ctx.fillStyle = isFull ? '#E63946' : '#4A4E54';
-    for (let row = 0; row < pattern.length; row++) {
-      for (let col = 0; col < pattern[row].length; col++) {
+    for (let row = 0; pattern.length > row; row++) {
+      for (let col = 0; pattern[row].length > col; col++) {
         if (pattern[row][col] === '1') {
           ctx.fillRect(
             x + col * pixelSize,

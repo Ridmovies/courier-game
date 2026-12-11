@@ -47,6 +47,7 @@ export class LevelLoader {
     return {
       name: levelConfig.name,
       backgroundImage: levelConfig.backgroundImage,
+      timeLimit: levelConfig.timeLimit || CONFIG.WORLD.DEFAULT_TIME_LIMIT,
       playerStartX,
       enemies,
       platforms,

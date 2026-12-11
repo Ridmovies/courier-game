@@ -21,7 +21,6 @@ ctx.imageSmoothingEnabled = false;
 const input = new InputHandler();
 const startScreen = new StartScreen();
 
-// Теперь в игре 3 уровня!
 const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3];
 let currentLevelIndex = 0;
 
@@ -34,11 +33,14 @@ let player;
 let enemies;
 let platforms;
 let pits;
-let projectiles; // Массив летящих банок
+let projectiles;
 let finishPoint;
 let currentLevelName = '';
+let timeLeft = 45;
+let lastTickSecond = 0;
 let score = 0;
 let isGameOver = false;
+let isTimeOut = false;
 let isLevelComplete = false;
 
 function loadLevel(levelIndex, resetScore = false) {
@@ -47,6 +49,9 @@ function loadLevel(levelIndex, resetScore = false) {
   const levelData = LevelLoader.parse(levelConfig);
 
   currentLevelName = levelData.name;
+  timeLeft = levelData.timeLimit;
+  lastTickSecond = Math.ceil(timeLeft);
+
   background = new Background(levelData.backgroundImage);
   player = new Player();
   player.x = levelData.playerStartX;
@@ -61,13 +66,14 @@ function loadLevel(levelIndex, resetScore = false) {
   }
 
   isGameOver = false;
+  isTimeOut = false;
   isLevelComplete = false;
   gameState = 'PLAYING';
 }
 
 window.addEventListener('keydown', (event) => {
   if (gameState === 'MENU') {
-    if (event.key >= '0' && event.key <= '9') {
+    if (event.key >= '0' && '9' >= event.key) {
       if (2 > levelInput.length) {
         levelInput += event.key;
         menuErrorMessage = '';
@@ -134,98 +140,112 @@ function gameLoop(timestamp) {
   }
 
   if (!isGameOver && !isLevelComplete) {
-    const worldScrollSpeed = player.update(input, platforms, pits, safeDeltaTime);
+    // 1. Обратный отсчёт таймера доставки
+    timeLeft -= safeDeltaTime;
+    const currentWholeSecond = Math.ceil(timeLeft);
 
-    background.update(worldScrollSpeed, safeDeltaTime);
-
-    for (const pit of pits) {
-      pit.update(worldScrollSpeed, safeDeltaTime);
+    if (5 >= currentWholeSecond && currentWholeSecond > 0 && lastTickSecond > currentWholeSecond) {
+      sound.playTick();
     }
+    lastTickSecond = currentWholeSecond;
 
-    for (const plat of platforms) {
-      plat.update(worldScrollSpeed, safeDeltaTime);
-    }
-
-    const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
-    if (player.y + player.height > groundY + 70) {
-      player.health = 0;
+    if (0 >= timeLeft) {
+      timeLeft = 0;
+      isTimeOut = true;
       isGameOver = true;
-      sound.playFall();
+      sound.playGameOver();
     }
 
-    if (finishPoint && !isGameOver) {
-      finishPoint.update(worldScrollSpeed, safeDeltaTime);
+    // 2. Обновление мира и игрока (если время ещё не вышло)
+    if (!isGameOver) {
+      const worldScrollSpeed = player.update(input, platforms, pits, safeDeltaTime);
 
-      if (Physics.checkCollision(player, finishPoint)) {
-        isLevelComplete = true;
-        score += CONFIG.FINISH.BONUS_SCORE;
-        sound.playLevelComplete();
+      background.update(worldScrollSpeed, safeDeltaTime);
+
+      for (const pit of pits) {
+        pit.update(worldScrollSpeed, safeDeltaTime);
       }
-    }
 
-    const attackBox = player.getAttackBox();
+      for (const plat of platforms) {
+        plat.update(worldScrollSpeed, safeDeltaTime);
+      }
 
-    // Обновляем всех врагов (и Гопников, и Продавщиц)
-    for (const enemy of enemies) {
-      if (enemy.isDead || isGameOver) continue;
+      const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
+      if (player.y + player.height > groundY + 70) {
+        player.health = 0;
+        isGameOver = true;
+        sound.playFall();
+      }
 
-      enemy.update(worldScrollSpeed, safeDeltaTime, player.x, projectiles);
+      if (finishPoint && !isGameOver) {
+        finishPoint.update(worldScrollSpeed, safeDeltaTime);
 
-      if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, enemy)) {
-        player.hasHitInCurrentSwing = true;
-
-        // Наносим 1 урон кулаком или 2 урона термосумкой!
-        enemy.takeDamage(attackBox.damage, player.facing);
-
-        if (attackBox.type === 'bag') {
-          // Дополнительное отбрасывание и мощный звук при ударе термосумкой
-          if (enemy.anchorX !== undefined) {
-            enemy.anchorX += player.facing * 45;
-          } else {
-            enemy.x += player.facing * 45;
-          }
-          sound.playBagHit();
-        } else {
-          sound.playPunchHit();
-        }
-
-        if (enemy.isDead) {
-          const reward = enemy.scoreReward || CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
-          score += reward;
-        }
-        continue;
-      }    
-
-      if (Physics.checkCollision(player, enemy)) {
-        const wasDamaged = player.takeDamage(1);
-
-        if (wasDamaged) {
-          if (player.health <= 0) {
-            isGameOver = true;
-            sound.playGameOver();
-          } else {
-            sound.playHit();
-          }
+        if (Physics.checkCollision(player, finishPoint)) {
+          isLevelComplete = true;
+          score += CONFIG.FINISH.BONUS_SCORE;
+          sound.playLevelComplete();
         }
       }
-    }
 
-    // Обновляем все летящие банки и проверяем попадание в курьера
-    for (const proj of projectiles) {
-      if (!proj.isActive || isGameOver) continue;
+      const attackBox = player.getAttackBox();
 
-      proj.update(worldScrollSpeed, safeDeltaTime);
+      for (const enemy of enemies) {
+        if (enemy.isDead || isGameOver) continue;
 
-      if (Physics.checkCollision(player, proj)) {
-        proj.isActive = false; // Банка разбилась/исчезла при попадании
-        const wasDamaged = player.takeDamage(1);
+        enemy.update(worldScrollSpeed, safeDeltaTime, player.x, projectiles);
 
-        if (wasDamaged) {
-          if (player.health <= 0) {
-            isGameOver = true;
-            sound.playGameOver();
+        if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, enemy)) {
+          player.hasHitInCurrentSwing = true;
+          enemy.takeDamage(attackBox.damage, player.facing);
+
+          if (attackBox.type === 'bag') {
+            if (enemy.anchorX !== undefined) {
+              enemy.anchorX += player.facing * 45;
+            } else {
+              enemy.x += player.facing * 45;
+            }
+            sound.playBagHit();
           } else {
-            sound.playHit();
+            sound.playPunchHit();
+          }
+
+          if (enemy.isDead) {
+            const reward = enemy.scoreReward || CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
+            score += reward;
+          }
+          continue;
+        }
+
+        if (Physics.checkCollision(player, enemy)) {
+          const wasDamaged = player.takeDamage(1);
+
+          if (wasDamaged) {
+            if (player.health <= 0) {
+              isGameOver = true;
+              sound.playGameOver();
+            } else {
+              sound.playHit();
+            }
+          }
+        }
+      }
+
+      for (const proj of projectiles) {
+        if (!proj.isActive || isGameOver) continue;
+
+        proj.update(worldScrollSpeed, safeDeltaTime);
+
+        if (Physics.checkCollision(player, proj)) {
+          proj.isActive = false;
+          const wasDamaged = player.takeDamage(1);
+
+          if (wasDamaged) {
+            if (player.health <= 0) {
+              isGameOver = true;
+              sound.playGameOver();
+            } else {
+              sound.playHit();
+            }
           }
         }
       }
@@ -258,7 +278,7 @@ function gameLoop(timestamp) {
   player.draw(ctx);
 
   const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
-  HUD.draw(ctx, player.health, player.maxHealth, score, currentLevelName, isGameOver, isLevelComplete, hasNextLevel);
+  HUD.draw(ctx, player.health, player.maxHealth, score, currentLevelName, timeLeft, isGameOver, isTimeOut, isLevelComplete, hasNextLevel);
 
   requestAnimationFrame(gameLoop);
 }

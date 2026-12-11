@@ -16,7 +16,8 @@ export const CONFIG = {
     TILE_SIZE: 64,           // Размер одной клетки сетки в пикселях (64x64)
     CAMERA_THRESHOLD_X: 450,
     BACKGROUND_IMAGE: 'assets/backgrounds/city_summer.png',
-    BACKGROUND_SPEED_FACTOR: 1.0 // Было 0.6 — теперь дорога и враги движутся с одной скоростью
+    BACKGROUND_SPEED_FACTOR: 1.0, // Было 0.6 — теперь дорога и враги движутся с одной скоростью
+    DEFAULT_TIME_LIMIT: 45   // Время на доставку по умолчанию (в секундах)
   },
 
   // Параметры игрока
