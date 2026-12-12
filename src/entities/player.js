@@ -19,6 +19,7 @@ export class Player {
     this.isGrounded = true;
     this.hasSolidGround = true;
     this.isCrouching = false;
+    this.crouchProgress = 0;
     this.facing = 1;
     this.runTimer = 0;
 
@@ -72,14 +73,15 @@ export class Player {
     // 2. Расчёт плавного разгона
     const isTryingToMove = (input.keys.left || input.keys.right) && !(input.keys.left && input.keys.right);
 
-    if (isTryingToMove && !this.isCrouching) {
+    if (isTryingToMove && !this.isCrouching && !input.keys.down) {
       this.runTimer = Math.min(cfg.RUN_ACCEL_TIME, this.runTimer + deltaTime);
     } else {
       this.runTimer = 0;
     }
 
     const sprintProgress = this.runTimer / cfg.RUN_ACCEL_TIME;
-    const currentSpeed = cfg.SPEED + (cfg.MAX_RUN_SPEED - cfg.SPEED) * sprintProgress;
+    const low = this.isCrouching || (input.keys.down && this.isGrounded);
+    const currentSpeed = low ? (cfg.CRAWL_SPEED ?? 96) : cfg.SPEED + (cfg.MAX_RUN_SPEED - cfg.SPEED) * sprintProgress;
 
     // 3. Движение влево-вправо
     if (input.keys.left) {
@@ -101,6 +103,7 @@ export class Player {
     }
 
     Physics.resolveHorizontalPlatforms(this, platforms);
+    isMovingHorizontally = isTryingToMove && (this.x !== prevX || worldScrollSpeed > 0) && this.x > 0;
 
     if (input.keys.right && prevX >= CONFIG.WORLD.CAMERA_THRESHOLD_X) {
       if (prevX + currentSpeed * deltaTime - 1 > this.x) {
@@ -111,18 +114,27 @@ export class Player {
       }
     }
 
-    // 4. Приседание и прыжок
-    if (input.keys.down && this.isGrounded) {
-      if (!this.isCrouching) {
-        this.isCrouching = true;
-        this.y += (cfg.HEIGHT - cfg.CROUCH_HEIGHT);
-        this.height = cfg.CROUCH_HEIGHT;
-      }
-    } else if (this.isCrouching) {
-      this.isCrouching = false;
-      this.y -= (cfg.HEIGHT - cfg.CROUCH_HEIGHT);
-      this.height = cfg.HEIGHT;
+    // 4. Меняем высоту от уровня стоп, не сдвигая их по вертикали.
+    const pose = cfg.ANIMATIONS.crouch || {};
+    const down = input.keys.down && this.isGrounded;
+    const foot = this.y + this.height;
+    const standing = { x: this.x, y: foot - cfg.HEIGHT, width: this.width, height: cfg.HEIGHT };
+    const blocked = this.isCrouching && platforms.some(p =>
+      !p.isDestroyed && !p.isOneWay && Physics.checkCollision(standing, p));
+    const ms = deltaTime * 1000;
+    const duration = pose.duration > 0 ? pose.duration :
+      (pose.frames || 1) * (pose.interval || cfg.FRAME_INTERVAL);
+    const reverse = pose.reverseDuration > 0 ? pose.reverseDuration : duration;
+    if (down) {
+      this.crouchProgress = Math.min(1, this.crouchProgress + ms / duration);
+    } else if (!blocked) {
+      this.crouchProgress = pose.reverseOnRelease === false ? 0 :
+        Math.max(0, this.crouchProgress - ms / reverse);
     }
+    if (this.crouchProgress < 1e-8) this.crouchProgress = 0;
+    this.isCrouching = this.crouchProgress > 0;
+    this.height = Math.round(cfg.HEIGHT - (cfg.HEIGHT - cfg.CROUCH_HEIGHT) * this.crouchProgress);
+    this.y = foot - this.height;
 
     if (input.keys.jump && this.isGrounded && !this.isCrouching) {
       this.velocityY = -cfg.JUMP_FORCE;
@@ -146,6 +158,5 @@ export class Player {
     }
 
     this.visuals.draw(ctx, this);
-    this.combat.draw(ctx, this);
   }
 }

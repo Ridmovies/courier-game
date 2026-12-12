@@ -1,9 +1,10 @@
+import { SpriteAnimator } from '../core/animator.js';
 import { CONFIG } from '../config.js';
 import { Physics } from '../core/physics.js';
 import { SpriteLoader } from '../core/spriteLoader.js';
 
 export class Gopnik {
-  constructor(startX = CONFIG.ENEMIES.GOPNIK.START_X) {
+  constructor(startX = CONFIG.ENEMIES.GOPNIK.START_X, useWalk = false) {
     const cfg = CONFIG.ENEMIES.GOPNIK;
 
     this.width = cfg.WIDTH;
@@ -30,7 +31,20 @@ export class Gopnik {
     this.sprite = null;
     this.isSpriteLoaded = false;
 
-    if (cfg.SPRITE_IMAGE) {
+    this.walk = null;
+    if (useWalk) {
+      const src = 'assets/sprites/gopnik/walk.png';
+      SpriteLoader.loadCleanSprite(src, false, sheet => {
+        if (sheet.height !== 64 || sheet.width !== 704) {
+          console.error('Ожидается 11 кадров 64 × 64:', src);
+          return;
+        }
+        this.walk = new SpriteAnimator(64, 64, cfg.SPRITE_SIZE / 64);
+        this.walk.addAnimation('walk', sheet, 11, {
+          duration: cfg.WALK_DURATION ?? 920, loop: true
+        });
+      });
+    } else if (cfg.SPRITE_IMAGE) {
       SpriteLoader.loadCleanSprite(
         cfg.SPRITE_IMAGE,
         cfg.REMOVE_MAGENTA,
@@ -84,6 +98,7 @@ export class Gopnik {
 
     this.x = this.anchorX + this.patrolOffset;
     Physics.applyGravity(this, deltaTime);
+    if (this.walk) this.walk.update(deltaTime * 1000);
   }
 
   draw(ctx) {
@@ -93,7 +108,15 @@ export class Gopnik {
     const drawX = Math.round(this.x);
     const drawY = Math.round(this.y);
 
-    if (this.isSpriteLoaded && this.sprite) {
+    if (this.walk) {
+      const size = cfg.SPRITE_SIZE;
+      this.walk.flipX = this.facing === -1;
+      ctx.save();
+      if (this.hitFlashTimer > 0) ctx.filter = 'brightness(2)';
+      this.walk.draw(ctx, Math.round(this.x + (this.width - size) / 2),
+        Math.round(this.y + this.height - size + cfg.SPRITE_OFFSET_Y));
+      ctx.restore();
+    } else if (this.isSpriteLoaded && this.sprite) {
       const spriteSize = cfg.SPRITE_SIZE;
       const spriteX = Math.round(this.x + (this.width - spriteSize) / 2);
       const spriteY = Math.round((this.y + this.height) - spriteSize + cfg.SPRITE_OFFSET_Y);

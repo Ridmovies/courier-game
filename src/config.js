@@ -30,18 +30,64 @@ export const CONFIG = {
     // Настройки покадровой анимации (SpriteAnimator)
     FRAME_WIDTH: 64,          // Ширина 1 кадра в PNG (64x64)
     FRAME_HEIGHT: 64,         // Высота 1 кадра в PNG (64x64)
-    SCALE: 2,                 // Множитель размера на экране (64 * 3 = 192px)
+    SCALE: 2,                 // Множитель размера на экране (64 * 2 = 128px)
     FRAME_INTERVAL: 120,      // Скорость анимации (задержка между кадрами в мс)
     SPRITE_OFFSET_Y: 5,       // Сдвиг вниз (+пиксели), если ноги чуть висят над дорогой
     REMOVE_MAGENTA: true,     // Автоматическая очистка розового контура с каждой полоски
     SHOW_HITBOX: true,        // Жёлтая рамка хитбокса
 
-    // Список анимаций (укажи количество кадров в каждой горизонтальной полоске)
+    // Настройки воспроизведения для обновлённого аниматора.
+    // frames — число кадров в горизонтальной полосе 64 × 64.
+    // duration — время всего цикла в мс. Приоритет выше interval.
+    // При duration = 0 берём interval (мс на кадр), при обоих нулях — FRAME_INTERVAL.
+    // loop — повторять цикл. При false удерживать последний кадр до смены состояния.
+    // playToEnd — завершить визуальную анимацию после окончания действия,
+    // если её не прервало более приоритетное состояние. На время урона не влияет.
     ANIMATIONS: {
-      idle:  { src: 'assets/sprites/courier/idle.png',  frames: 10 },
-      run:   { src: 'assets/sprites/courier/run.png',   frames: 12 },
-      jump:  { src: 'assets/sprites/courier/jump.png',  frames: 8 },
-      punch: { src: 'assets/sprites/courier/punch.png', frames: 3 }
+      crouch: {
+        src: 'assets/sprites/courier/crouch.png',
+        frames: 7,
+        duration: 300,         // Опускание, мс
+        reverseDuration: 400,  // Подъём после отпускания, мс
+        loop: false,
+        reverseOnRelease: true
+      },
+
+      idle: {
+        src: 'assets/sprites/courier/idle.png',
+        frames: 27,
+        interval: 120,
+        duration: 4500,
+        loop: true,
+        playToEnd: false
+      },
+
+      run: {
+        src: 'assets/sprites/courier/run.png',
+        frames: 13,
+        interval: 120,
+        duration: 800,
+        loop: true,
+        playToEnd: false
+      },
+
+      jump: {
+        src: 'assets/sprites/courier/jump.png',
+        frames: 14,
+        interval: 120,
+        duration: 800,
+        loop: false,
+        playToEnd: false
+      },
+
+      punch: {
+        src: 'assets/sprites/courier/punch.png',
+        frames: 12,
+        interval: 120,
+        duration: 600,
+        loop: false,
+        playToEnd: true
+      }
     },
 
     // Движение и бой

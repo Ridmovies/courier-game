@@ -1,3 +1,4 @@
+import { LEVEL_1 } from '../../levels/level1.js';
 import { CONFIG } from '../config.js';
 import { Gopnik } from '../entities/gopnik.js';
 import { Cashier } from '../entities/cashier.js';
@@ -69,7 +70,7 @@ export class LevelLoader {
             playerStartY = cellBottomY - CONFIG.PLAYER.HEIGHT;
           }
         } else if (symbol === 'E') {
-          const gopnik = new Gopnik(worldX);
+          const gopnik = new Gopnik(worldX, levelConfig === LEVEL_1);
           if (isRooftop) gopnik.y = cellBottomY - gopnik.height;
           enemies.push(gopnik);
         } else if (symbol === 'S') {
