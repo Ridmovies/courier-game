@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { InputHandler } from './core/input.js';
 import { Physics } from './core/physics.js';
 import { sound } from './core/sound.js';
+import { RecordManager } from './core/records.js';
 import { Player } from './entities/player.js';
 import { Background } from './world/background.js';
 import { LevelLoader } from './world/levelLoader.js';
@@ -40,22 +41,28 @@ let pits;
 let projectiles;
 let finishPoint;
 let pursuer;
+
 let currentLevelName = '';
+let levelTimeLimit = 45;
 let timeLeft = 45;
 let lastTickSecond = 0;
 let score = 0;
+
 let isGameOver = false;
 let isTimeOut = false;
 let isCaughtByCop = false;
 let isLevelComplete = false;
+let currentLevelRecords = [];
+let isNewBestRecord = false;
 
-function loadLevel(levelIndex, resetScore = false) {
+function loadLevel(levelIndex) {
   currentLevelIndex = levelIndex;
   const levelConfig = LEVELS[currentLevelIndex];
   const levelData = LevelLoader.parse(levelConfig);
 
   currentLevelName = levelData.name;
-  timeLeft = levelData.timeLimit;
+  levelTimeLimit = levelData.timeLimit;
+  timeLeft = levelTimeLimit;
   lastTickSecond = Math.ceil(timeLeft);
 
   background = new Background(levelData.backgroundImage);
@@ -75,14 +82,13 @@ function loadLevel(levelIndex, resetScore = false) {
   finishPoint = levelData.finishPoint;
   pursuer = levelData.pursuer;
 
-  if (resetScore) {
-    score = 0;
-  }
-
+  score = 0;
   isGameOver = false;
   isTimeOut = false;
   isCaughtByCop = false;
   isLevelComplete = false;
+  currentLevelRecords = [];
+  isNewBestRecord = false;
   gameState = 'PLAYING';
 }
 
@@ -108,7 +114,7 @@ window.addEventListener('keydown', (event) => {
 
       if (!isNaN(chosenNumber) && chosenNumber >= 1 && LEVELS.length > targetIndex) {
         menuErrorMessage = '';
-        loadLevel(targetIndex, true);
+        loadLevel(targetIndex);
       } else {
         menuErrorMessage = `ТАКОГО УРОВНЯ НЕТ! (Доступно: 1–${LEVELS.length})`;
         sound.playHit();
@@ -124,16 +130,21 @@ window.addEventListener('keydown', (event) => {
   }
 
   if (isGameOver && (event.code === 'KeyR' || event.code === 'Enter')) {
-    loadLevel(currentLevelIndex, true);
+    loadLevel(currentLevelIndex);
     return;
   }
 
   if (isLevelComplete) {
-    const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
+    // Клавиша R позволяет сразу переиграть уровень и побить рекорд
+    if (event.code === 'KeyR') {
+      loadLevel(currentLevelIndex);
+      return;
+    }
 
+    const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
     if (hasNextLevel && (event.code === 'Enter' || event.code === 'Space')) {
-      loadLevel(currentLevelIndex + 1, false);
-    } else if (!hasNextLevel && (event.code === 'KeyR' || event.code === 'Enter')) {
+      loadLevel(currentLevelIndex + 1);
+    } else if (!hasNextLevel && event.code === 'Enter') {
       gameState = 'MENU';
     }
   }
@@ -196,9 +207,19 @@ function gameLoop(timestamp) {
       if (finishPoint && !isGameOver) {
         finishPoint.update(worldScrollSpeed, safeDeltaTime);
 
+        // Спидран-финиш: считаем точное время забега и начисляем очки за скорость!
         if (Physics.checkCollision(player, finishPoint)) {
           isLevelComplete = true;
-          score += CONFIG.FINISH.BONUS_SCORE;
+          const elapsedTime = Math.max(0.01, levelTimeLimit - timeLeft);
+
+          const speedPoints = Math.round(timeLeft * CONFIG.FINISH.TIME_SCORE_MULTIPLIER);
+          const healthPoints = player.health * CONFIG.FINISH.HEALTH_BONUS;
+          score = CONFIG.FINISH.BONUS_SCORE + speedPoints + healthPoints;
+
+          const result = RecordManager.saveRun(currentLevelIndex + 1, elapsedTime, score);
+          currentLevelRecords = result.records;
+          isNewBestRecord = result.isNewBest;
+
           sound.playLevelComplete();
         }
       }
@@ -229,7 +250,6 @@ function gameLoop(timestamp) {
           door.takeDamage(attackBox.damage);
 
           if (door.isDestroyed) {
-            score += door.scoreReward;
             sound.playDoorBreak();
           } else {
             sound.playWoodHit();
@@ -256,11 +276,6 @@ function gameLoop(timestamp) {
           } else {
             sound.playPunchHit();
           }
-
-          if (enemy.isDead) {
-            const reward = enemy.scoreReward || CONFIG.ENEMIES.GOPNIK.SCORE_REWARD;
-            score += reward;
-          }
           continue;
         }
 
@@ -268,7 +283,7 @@ function gameLoop(timestamp) {
           const wasDamaged = player.takeDamage(1);
 
           if (wasDamaged) {
-            if (player.health <= 0) {
+            if (0 >= player.health) {
               isGameOver = true;
               sound.playGameOver();
             } else {
@@ -288,7 +303,7 @@ function gameLoop(timestamp) {
           const wasDamaged = player.takeDamage(1);
 
           if (wasDamaged) {
-            if (player.health <= 0) {
+            if (0 >= player.health) {
               isGameOver = true;
               sound.playGameOver();
             } else {
@@ -328,8 +343,24 @@ function gameLoop(timestamp) {
 
   player.draw(ctx);
 
+  const elapsedTime = Math.max(0, levelTimeLimit - timeLeft);
   const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
-  HUD.draw(ctx, player.health, player.maxHealth, score, currentLevelName, timeLeft, isGameOver, isTimeOut, isCaughtByCop, isLevelComplete, hasNextLevel);
+
+  HUD.draw(ctx, {
+    health: player.health,
+    maxHealth: player.maxHealth,
+    score,
+    levelName: currentLevelName,
+    timeLeft,
+    elapsedTime,
+    isGameOver,
+    isTimeOut,
+    isCaughtByCop,
+    isLevelComplete,
+    hasNextLevel,
+    levelRecords: currentLevelRecords,
+    isNewBest: isNewBestRecord
+  });
 
   requestAnimationFrame(gameLoop);
 }

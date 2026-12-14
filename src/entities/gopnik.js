@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { Physics } from '../core/physics.js';
 import { SpriteLoader } from '../core/spriteLoader.js';
+import { SpriteAnimator } from '../core/animator.js';
 
 export class Gopnik {
   constructor(startX = CONFIG.ENEMIES.GOPNIK.START_X) {
@@ -17,44 +18,47 @@ export class Gopnik {
 
     this.speed = cfg.SPEED;
     this.patrolDistance = cfg.PATROL_DISTANCE;
-    this.facing = -1;
+    this.facing = -1; // -1 — идёт влево, 1 — идёт вправо
 
-    // Здоровье и состояние боя
+    // Здоровье и бой
     this.health = cfg.MAX_HEALTH;
+    this.scoreReward = cfg.SCORE_REWARD;
     this.isDead = false;
-    this.hitFlashTimer = 0; // Таймер белой вспышки при получении удара
+    this.hitFlashTimer = 0;
 
     this.velocityY = 0;
     this.isGrounded = true;
 
-    this.sprite = null;
-    this.isSpriteLoaded = false;
+    // Инициализируем модуль покадровой анимации
+    this.animator = new SpriteAnimator(cfg.FRAME_WIDTH, cfg.FRAME_HEIGHT, cfg.SCALE);
+    this.animator.frameInterval = cfg.FRAME_INTERVAL;
+    this.hasLoadedAnyAnim = false;
 
-    if (cfg.SPRITE_IMAGE) {
-      SpriteLoader.loadCleanSprite(
-        cfg.SPRITE_IMAGE,
-        cfg.REMOVE_MAGENTA,
-        (cleanedSprite) => {
-          this.sprite = cleanedSprite;
-          this.isSpriteLoaded = true;
-        }
-      );
+    if (cfg.ANIMATIONS) {
+      for (const [animName, animData] of Object.entries(cfg.ANIMATIONS)) {
+        SpriteLoader.loadCleanSprite(
+          animData.src,
+          cfg.REMOVE_MAGENTA,
+          (cleanedSheet) => {
+            this.animator.addAnimation(animName, cleanedSheet, animData.frames);
+            this.hasLoadedAnyAnim = true;
+          }
+        );
+      }
     }
   }
 
-  // Получение удара от курьера (knockbackDirection: 1 — отбросить вправо, -1 — влево)
   takeDamage(amount = 1, knockbackDirection = 1) {
     if (this.isDead) return;
 
     this.health -= amount;
     this.hitFlashTimer = 0.15;
 
-    // Отбрасываем гопника назад от удара и слегка подбрасываем
     this.anchorX += knockbackDirection * 45;
     this.velocityY = -220;
     this.isGrounded = false;
 
-    if (this.health <= 0) {
+    if (0 >= this.health) {
       this.isDead = true;
     }
   }
@@ -70,20 +74,27 @@ export class Gopnik {
       this.anchorX -= worldScrollSpeed * deltaTime;
     }
 
-    // Патрулирование
+    // Патрулирование влево-вправо
     this.patrolOffset += this.speed * this.facing * deltaTime;
 
     if (this.patrolOffset >= this.patrolDistance) {
       this.patrolOffset = this.patrolDistance;
       this.facing = -1;
     }
-    if (this.patrolOffset <= -this.patrolDistance) {
+    if (-this.patrolDistance >= this.patrolOffset) {
       this.patrolOffset = -this.patrolDistance;
       this.facing = 1;
     }
 
     this.x = this.anchorX + this.patrolOffset;
     Physics.applyGravity(this, deltaTime);
+
+    // Обновляем аниматор (предполагаем, что в walk.png гопник нарисован лицом вправо)
+    this.animator.flipX = (this.facing === -1);
+    if (this.animator.hasAnimation('walk')) {
+      this.animator.play('walk');
+    }
+    this.animator.update(deltaTime * 1000);
   }
 
   draw(ctx) {
@@ -93,22 +104,22 @@ export class Gopnik {
     const drawX = Math.round(this.x);
     const drawY = Math.round(this.y);
 
-    if (this.isSpriteLoaded && this.sprite) {
-      const spriteSize = cfg.SPRITE_SIZE;
-      const spriteX = Math.round(this.x + (this.width - spriteSize) / 2);
-      const spriteY = Math.round((this.y + this.height) - spriteSize + cfg.SPRITE_OFFSET_Y);
+    if (this.hasLoadedAnyAnim) {
+      const finalWidth = cfg.FRAME_WIDTH * cfg.SCALE;
+      const finalHeight = cfg.FRAME_HEIGHT * cfg.SCALE;
+
+      const spriteX = Math.round(this.x + (this.width - finalWidth) / 2);
+      const spriteY = Math.round((this.y + this.height) - finalHeight + cfg.SPRITE_OFFSET_Y);
 
       ctx.save();
-      if (this.facing === -1) {
-        ctx.translate(spriteX + spriteSize / 2, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(this.sprite, -spriteSize / 2, spriteY, spriteSize, spriteSize);
-      } else {
-        ctx.drawImage(this.sprite, spriteX, spriteY, spriteSize, spriteSize);
+      // При получении удара слегка подмигиваем прозрачностью, чтобы чувствовалось попадание
+      if (this.hitFlashTimer > 0) {
+        ctx.globalAlpha = 0.5;
       }
+      this.animator.draw(ctx, spriteX, spriteY);
       ctx.restore();
     } else {
-      // Если только что получил удар — подсвечиваем белым, иначе обычный костюм
+      // Временный примитив (если walk.png ещё не добавлен)
       ctx.fillStyle = this.hitFlashTimer > 0 ? '#FFFFFF' : '#1B263B';
       ctx.fillRect(drawX, drawY, this.width, this.height);
 

@@ -1,7 +1,23 @@
 import { CONFIG } from '../config.js';
 
 export class HUD {
-  static draw(ctx, health, maxHealth, score, levelName, timeLeft, isGameOver, isTimeOut = false, isCaughtByCop = false, isLevelComplete = false, hasNextLevel = false) {
+  static draw(ctx, state) {
+    const {
+      health,
+      maxHealth,
+      score,
+      levelName,
+      timeLeft,
+      elapsedTime,
+      isGameOver,
+      isTimeOut,
+      isCaughtByCop,
+      isLevelComplete,
+      hasNextLevel,
+      levelRecords,
+      isNewBest
+    } = state;
+
     // 1. Рисуем 3 сердечка сверху слева
     const startX = 24;
     const startY = 24;
@@ -12,35 +28,35 @@ export class HUD {
       this.drawPixelHeart(ctx, startX + i * spacing, startY, isFull);
     }
 
-    // 2. Рисуем название уровня и обратный отсчёт таймера сверху по центру
+    // 2. Название уровня и точный спидран-таймер (с сотыми секунды!) сверху по центру
     ctx.save();
     ctx.font = 'bold 20px "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
     ctx.fillStyle = '#111111';
-    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2 + 2, 22);
+    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2 + 2, 20);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2, 20);
+    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2, 18);
 
-    // Отображение таймера доставки
-    const displaySeconds = Math.max(0, Math.ceil(timeLeft));
-    const isUrgent = (10 >= displaySeconds) && (displaySeconds > 0);
-    const blinkRed = isUrgent && (Math.floor(timeLeft * 6) % 2 === 0);
+    const safeTime = Math.max(0, timeLeft);
+    const isUrgent = (10 >= safeTime) && (safeTime > 0);
+    const blinkRed = isUrgent && (Math.floor(safeTime * 6) % 2 === 0);
 
-    const timeText = `TIME: ${String(displaySeconds).padStart(2, '0')}`;
-    ctx.font = 'bold 28px "Courier New", monospace';
+    // Формат с сотыми секунды: 44.85
+    const timeText = `TIME: ${safeTime.toFixed(2).padStart(5, '0')}`;
+    ctx.font = 'bold 30px "Courier New", monospace';
 
     ctx.fillStyle = '#111111';
-    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2 + 2, 50);
+    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2 + 2, 48);
     ctx.fillStyle = isUrgent ? (blinkRed ? '#E63946' : '#FFD300') : '#2ECC71';
-    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2, 48);
+    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2, 46);
 
-    // 3. Рисуем счётчик SCORE сверху справа
+    // 3. Счётчик SCORE сверху справа
     ctx.font = 'bold 26px "Courier New", monospace';
     ctx.textAlign = 'right';
 
-    const scoreText = `SCORE: ${String(score).padStart(4, '0')}`;
+    const scoreText = `SCORE: ${String(score).padStart(5, '0')}`;
 
     ctx.fillStyle = '#111111';
     ctx.fillText(scoreText, CONFIG.CANVAS_WIDTH - 22, 26);
@@ -49,7 +65,7 @@ export class HUD {
     ctx.fillText(scoreText, CONFIG.CANVAS_WIDTH - 24, 24);
     ctx.restore();
 
-    // 4. Экраны завершения (опоздание, поражение или победа)
+    // 4. Экраны завершения
     if (isGameOver) {
       if (isTimeOut) {
         this.drawEndScreen(
@@ -77,24 +93,88 @@ export class HUD {
         );
       }
     } else if (isLevelComplete) {
-      if (hasNextLevel) {
-        this.drawEndScreen(
-          ctx,
-          'ЗАКАЗ ДОСТАВЛЕН!',
-          '#2ECC71',
-          `ТЕКУЩИЙ СЧЁТ: ${score}`,
-          'Нажми [Enter] или [Space] для перехода на следующий уровень'
-        );
+      this.drawSpeedrunWinScreen(ctx, elapsedTime, score, levelRecords, isNewBest, hasNextLevel);
+    }
+  }
+
+  // Победный спидран-экран с таблицей рекордов Топ-3
+  static drawSpeedrunWinScreen(ctx, elapsedTime, score, records, isNewBest, hasNextLevel) {
+    const w = CONFIG.CANVAS_WIDTH;
+    const h = CONFIG.CANVAS_HEIGHT;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.80)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Заголовок победы
+    ctx.font = 'bold 50px "Courier New", monospace';
+    ctx.fillStyle = '#2ECC71';
+    ctx.fillText('ЗАКАЗ ДОСТАВЛЕН!', w / 2, 120);
+
+    // Плашка нового рекорда
+    if (isNewBest) {
+      ctx.font = 'bold 26px "Courier New", monospace';
+      ctx.fillStyle = '#FFD300';
+      ctx.fillText('★ НОВЫЙ РЕКОРД УРОВНЯ! ★', w / 2, 175);
+    }
+
+    // Результат текущего забега
+    ctx.font = 'bold 28px "Courier New", monospace';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(
+      `ВАШЕ ВРЕМЯ: ${elapsedTime.toFixed(2)} сек   |   ОЧКИ: ${score}`,
+      w / 2,
+      230
+    );
+
+    // Рамка таблицы рекордов Топ-3
+    const tableW = 540;
+    const tableH = 220;
+    const tableX = Math.round(w / 2 - tableW / 2);
+    const tableY = 275;
+
+    ctx.fillStyle = 'rgba(25, 30, 38, 0.95)';
+    ctx.fillRect(tableX, tableY, tableW, tableH);
+    ctx.strokeStyle = '#FFD300';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(tableX, tableY, tableW, tableH);
+
+    ctx.font = 'bold 22px "Courier New", monospace';
+    ctx.fillStyle = '#FFD300';
+    ctx.fillText('ТАБЛИЦА РЕКОРДОВ УРОВНЯ (ТОП-3)', w / 2, tableY + 32);
+
+    // Строки таблицы лидеров
+    for (let i = 0; 3 > i; i++) {
+      const rowY = tableY + 80 + i * 44;
+      const rec = records[i];
+
+      ctx.font = i === 0 ? 'bold 22px "Courier New", monospace' : '20px "Courier New", monospace';
+      ctx.fillStyle = i === 0 ? '#2ECC71' : '#E0E0E0';
+
+      if (rec) {
+        const placeLabel = `#${i + 1}`;
+        const timeStr = `${rec.time.toFixed(2)} сек`;
+        const scoreStr = `${rec.score} очков`;
+        ctx.fillText(`${placeLabel}   —   ${timeStr}   (${scoreStr})`, w / 2, rowY);
       } else {
-        this.drawEndScreen(
-          ctx,
-          'ВСЕ ЗАКАЗЫ ВЫПОЛНЕНЫ!',
-          '#FFD300',
-          `ПОБЕДА! ИТОГОВЫЙ СЧЁТ: ${score}`,
-          'Нажми [R], чтобы вернуться в меню'
-        );
+        ctx.fillStyle = '#6C757D';
+        ctx.fillText(`#${i + 1}   —   ---`, w / 2, rowY);
       }
     }
+
+    // Подсказка внизу
+    const hint = hasNextLevel
+      ? 'Нажми [Enter] для след. уровня   |   [R] Побить рекорд   |   [Esc] Меню'
+      : 'Все уровни пройдены! [R] Побить рекорд   |   [Enter] В главное меню';
+
+    ctx.font = 'bold 20px "Courier New", monospace';
+    ctx.fillStyle = '#FFD300';
+    ctx.fillText(hint, w / 2, h - 85);
+
+    ctx.restore();
   }
 
   static drawPixelHeart(ctx, x, y, isFull) {

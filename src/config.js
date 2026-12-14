@@ -132,20 +132,30 @@ export const CONFIG = {
   // Параметры врагов
   ENEMIES: {
     GOPNIK: {
-      // Хитбокс точно такого же размера, как у главного героя (64x128)
+      // Хитбокс врага (64x128, как у курьера)
       WIDTH: 64,
-      HEIGHT: 128,
-      SPRITE_IMAGE: 'assets/sprites/gopnik.png',
-      SPRITE_SIZE: 128,
-      SPRITE_OFFSET_Y: 5,
-      REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true,
-      // Движение и патрулирование
-      SPEED: 135,              // Увеличили скорость с 70 до 135 — теперь двигаются бодрее
+      HEIGHT: 96,
+
+      // Настройки покадровой анимации (SpriteAnimator)
+      FRAME_WIDTH: 64,          // Ширина 1 кадра в файле
+      FRAME_HEIGHT: 64,         // Высота 1 кадра в файле
+      SCALE: 2,                 // Масштаб на экране (64 * 2 = 128x128 px)
+      FRAME_INTERVAL: 130,      // Скорость перебирания ног (в миллисекундах)
+      SPRITE_OFFSET_Y: 5,       // Сдвиг по вертикали, чтобы поставить ботинки на асфальт
+      REMOVE_MAGENTA: true,     // Автоочистка розового контура
+      SHOW_HITBOX: true,        // Красная рамка хитбокса врага
+
+      // Список анимаций гопника (укажи реальное число кадров в walk.png!)
+      ANIMATIONS: {
+        walk: { src: 'assets/sprites/gopnik/walk.png', frames: 6 }
+      },
+
+      // Движение и бой
+      SPEED: 135,
       PATROL_DISTANCE: 120,
       START_X: 900,
-      MAX_HEALTH: 3,          // Гопник падает с 2 ударов
-      SCORE_REWARD: 100       // Сколько очков дают за победу над гопником
+      MAX_HEALTH: 3,
+      SCORE_REWARD: 100
     },
         // Новый враг: Продавщица в супермаркете (символ 'S' на карте)
     CASHIER: {
@@ -168,31 +178,35 @@ export const CONFIG = {
       CAN_HEIGHT: 28,
       CAN_SPRITE: 'assets/sprites/can.png'
     },
+
         // Неуязвимый преследователь: Толстый полицейский (символ 'M' на карте)
     FAT_COP: {
-      WIDTH: 84,                // Шире обычного персонажа
-      HEIGHT: 132,              // Чуть выше курьера
+      WIDTH: 84,
+      HEIGHT: 132,
       SPRITE_IMAGE: 'assets/sprites/fat_cop.png',
       SPRITE_WIDTH: 140,
       SPRITE_HEIGHT: 140,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true,
-      SPEED: 265                // Чуть медленнее базовой скорости курьера (320)
+      SPEED: 265
     }
+    
   },
 
-    // Настройки точки финиша (доставки заказа)
+  // Настройки точки финиша (спидран-подсчёт очков)
   FINISH: {
     WIDTH: 64,
     HEIGHT: 120,
-    SPRITE_IMAGE: 'assets/sprites/finish.png', // Будущий спрайт (например, дверь клиента или знак)
+    SPRITE_IMAGE: 'assets/sprites/finish.png',
     SPRITE_WIDTH: 96,
     SPRITE_HEIGHT: 128,
     SPRITE_OFFSET_Y: 0,
     REMOVE_MAGENTA: true,
-    SHOW_HITBOX: true,        // Яркая зелёная рамка хитбокса финиша
-    BONUS_SCORE: 500          // Бонус очков за успешную доставку заказа!
+    SHOW_HITBOX: true,
+    BONUS_SCORE: 200,             // Базовый бонус за доставку
+    TIME_SCORE_MULTIPLIER: 100,   // +100 очков за каждую оставшуюся секунду (с точностью до сотых!)
+    HEALTH_BONUS: 100             // +100 очков за каждое целое сердечко на финише
   },
 
     // Настройки стартового экрана (главного меню)
