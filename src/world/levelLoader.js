@@ -6,6 +6,8 @@ import { Pit } from '../entities/pit.js';
 import { RoofBlock } from '../entities/roofBlock.js';
 import { FinishPoint } from '../entities/finishPoint.js';
 import { DestructibleDoor } from '../entities/destructibleDoor.js';
+import { FatCop } from '../entities/fatCop.js';
+
 
 
 export class LevelLoader {
@@ -25,6 +27,8 @@ export class LevelLoader {
     let playerStartX = CONFIG.PLAYER.START_X;
     let playerStartY = null;
     let finishPoint = null;
+    let pursuer = null; // Неуязвимый преследователь (Толстый полицейский)
+    
 
     // 1. Сначала строим все крыши (если включён режим крыш)
     if (isRooftop) {
@@ -86,6 +90,8 @@ export class LevelLoader {
           pits.push(new Pit(worldX, 'manhole'));
         } else if (symbol === 'H') {
           pits.push(new Pit(worldX, 'trench'));
+        } else if (symbol === 'M') {
+          pursuer = new FatCop(worldX);
         } else if (symbol === 'F') {
           finishPoint = new FinishPoint(worldX);
           if (isRooftop) {
@@ -106,7 +112,8 @@ export class LevelLoader {
       platforms,
       destructibles,
       pits,
-      finishPoint
+      finishPoint,
+      pursuer
     };
   }
 }

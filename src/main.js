@@ -12,6 +12,7 @@ import { LEVEL_2 } from '../levels/level2.js';
 import { LEVEL_3 } from '../levels/level3.js';
 import { LEVEL_4 } from '../levels/level4.js';
 import { LEVEL_5 } from '../levels/level5.js';
+import { LEVEL_6 } from '../levels/level6.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -23,7 +24,7 @@ ctx.imageSmoothingEnabled = false;
 const input = new InputHandler();
 const startScreen = new StartScreen();
 
-const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
+const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6];
 let currentLevelIndex = 0;
 
 let gameState = 'MENU';
@@ -38,12 +39,14 @@ let destructibles;
 let pits;
 let projectiles;
 let finishPoint;
+let pursuer;
 let currentLevelName = '';
 let timeLeft = 45;
 let lastTickSecond = 0;
 let score = 0;
 let isGameOver = false;
 let isTimeOut = false;
+let isCaughtByCop = false;
 let isLevelComplete = false;
 
 function loadLevel(levelIndex, resetScore = false) {
@@ -70,6 +73,7 @@ function loadLevel(levelIndex, resetScore = false) {
   pits = levelData.pits;
   projectiles = [];
   finishPoint = levelData.finishPoint;
+  pursuer = levelData.pursuer;
 
   if (resetScore) {
     score = 0;
@@ -77,10 +81,10 @@ function loadLevel(levelIndex, resetScore = false) {
 
   isGameOver = false;
   isTimeOut = false;
+  isCaughtByCop = false;
   isLevelComplete = false;
   gameState = 'PLAYING';
 }
-
 
 window.addEventListener('keydown', (event) => {
   if (gameState === 'MENU') {
@@ -151,7 +155,6 @@ function gameLoop(timestamp) {
   }
 
   if (!isGameOver && !isLevelComplete) {
-    // 1. Обратный отсчёт таймера доставки
     timeLeft -= safeDeltaTime;
     const currentWholeSecond = Math.ceil(timeLeft);
 
@@ -167,7 +170,6 @@ function gameLoop(timestamp) {
       sound.playGameOver();
     }
 
-    // 2. Обновление мира и игрока (если время ещё не вышло)
     if (!isGameOver) {
       const worldScrollSpeed = player.update(input, platforms, pits, safeDeltaTime);
 
@@ -181,16 +183,15 @@ function gameLoop(timestamp) {
         plat.update(worldScrollSpeed, safeDeltaTime);
       }
 
-    // Проверка падения: в люк на улице или в пропасть между крышами
-    const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
-    const fellInStreetPit = player.hasSolidGround && (player.y + player.height > groundY + 70);
-    const fellOffRoof = !player.hasSolidGround && (player.y > CONFIG.CANVAS_HEIGHT);
+      const groundY = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT;
+      const fellInStreetPit = player.hasSolidGround && (player.y + player.height > groundY + 70);
+      const fellOffRoof = !player.hasSolidGround && (player.y > CONFIG.CANVAS_HEIGHT);
 
-    if (fellInStreetPit || fellOffRoof) {
-      player.health = 0;
-      isGameOver = true;
-      sound.playFall();
-    }
+      if (fellInStreetPit || fellOffRoof) {
+        player.health = 0;
+        isGameOver = true;
+        sound.playFall();
+      }
 
       if (finishPoint && !isGameOver) {
         finishPoint.update(worldScrollSpeed, safeDeltaTime);
@@ -204,7 +205,22 @@ function gameLoop(timestamp) {
 
       const attackBox = player.getAttackBox();
 
-            // Проверяем удары курьера по разрушаемым дверям/баррикадам
+      if (pursuer && !isGameOver) {
+        pursuer.update(worldScrollSpeed, safeDeltaTime);
+
+        if (attackBox && !player.hasHitInCurrentSwing && Physics.checkCollision(attackBox, pursuer)) {
+          player.hasHitInCurrentSwing = true;
+          sound.playShieldBlock();
+        }
+
+        if (Physics.checkCollision(player, pursuer)) {
+          player.health = 0;
+          isCaughtByCop = true;
+          isGameOver = true;
+          sound.playGameOver();
+        }
+      }
+
       for (const door of destructibles) {
         if (door.isDestroyed || isGameOver) continue;
 
@@ -284,7 +300,6 @@ function gameLoop(timestamp) {
     }
   }
 
-  // Отрисовка
   background.draw(ctx);
 
   for (const pit of pits) {
@@ -307,10 +322,14 @@ function gameLoop(timestamp) {
     proj.draw(ctx);
   }
 
+  if (pursuer) {
+    pursuer.draw(ctx);
+  }
+
   player.draw(ctx);
 
   const hasNextLevel = LEVELS.length > currentLevelIndex + 1;
-  HUD.draw(ctx, player.health, player.maxHealth, score, currentLevelName, timeLeft, isGameOver, isTimeOut, isLevelComplete, hasNextLevel);
+  HUD.draw(ctx, player.health, player.maxHealth, score, currentLevelName, timeLeft, isGameOver, isTimeOut, isCaughtByCop, isLevelComplete, hasNextLevel);
 
   requestAnimationFrame(gameLoop);
 }

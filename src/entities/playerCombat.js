@@ -4,19 +4,19 @@ import { sound } from '../core/sound.js';
 export class PlayerCombat {
   constructor() {
     this.isAttacking = false;
-    this.attackType = 'punch'; // 'punch' или 'bag'
+    this.attackType = 'punch'; // 'punch', 'bag' или 'crouch_kick'
     this.attackTimer = 0;
     this.attackDuration = 0;
     this.attackCooldownTimer = 0;
     this.hasHitInCurrentSwing = false;
   }
 
-  // Возвращает зону удара, силу урона (1 или 2) и тип атаки
   getAttackBox(player) {
     if (!this.isAttacking) return null;
 
     const cfg = CONFIG.PLAYER;
     const isBag = (this.attackType === 'bag');
+    const isKick = (this.attackType === 'crouch_kick');
 
     const range = isBag ? cfg.BAG_ATTACK_RANGE : cfg.ATTACK_RANGE;
     const height = isBag ? cfg.BAG_ATTACK_HEIGHT : cfg.ATTACK_HEIGHT;
@@ -26,7 +26,10 @@ export class PlayerCombat {
       ? player.x + player.width
       : player.x - range;
 
-    const boxY = player.y + Math.round((player.height - height) / 2);
+    // Если удар ногой в приседе — зона удара идёт у самой земли
+    const boxY = isKick
+      ? player.y + player.height - height
+      : player.y + Math.round((player.height - height) / 2);
 
     return {
       x: boxX,
@@ -38,7 +41,6 @@ export class PlayerCombat {
     };
   }
 
-  // Обновление таймеров атаки и запуск новых ударов
   update(input, player, deltaTime) {
     const cfg = CONFIG.PLAYER;
 
@@ -48,13 +50,14 @@ export class PlayerCombat {
 
     if (this.isAttacking) {
       this.attackTimer -= deltaTime;
-      if (this.attackTimer <= 0) {
+      if (0 >= this.attackTimer) {
         this.isAttacking = false;
       }
     }
 
-    if (!this.isAttacking && this.attackCooldownTimer <= 0) {
-      if (input.keys.bagAttack) {
+    if (!this.isAttacking && 0 >= this.attackCooldownTimer) {
+      if (input.keys.bagAttack && !player.isCrouching) {
+        // 1. Мощный удар термосумкой стоя (E или Shift)
         this.isAttacking = true;
         this.attackType = 'bag';
         this.attackDuration = cfg.BAG_ATTACK_DURATION;
@@ -65,8 +68,9 @@ export class PlayerCombat {
         player.x += player.facing * 12;
         sound.playBagSwing();
       } else if (input.keys.attack) {
+        // 2. Удар ногой в приседе (S + Пробел) ИЛИ быстрый удар кулаком стоя (Пробел)
         this.isAttacking = true;
-        this.attackType = 'punch';
+        this.attackType = player.isCrouching ? 'crouch_kick' : 'punch';
         this.attackDuration = cfg.ATTACK_DURATION;
         this.attackTimer = cfg.ATTACK_DURATION;
         this.attackCooldownTimer = cfg.ATTACK_COOLDOWN;
@@ -76,10 +80,17 @@ export class PlayerCombat {
     }
   }
 
-  // Отрисовка псевдо-анимации удара (сумки или кулака)
   draw(ctx, player) {
     if (!this.isAttacking) return;
 
+    const anim = player.visuals.animator;
+
+    // Если загружен настоящий спрайт для этого удара — фейковую заглушку не рисуем!
+    if (this.attackType === 'bag' && anim.hasAnimation('bag_attack')) return;
+    if (this.attackType === 'punch' && anim.hasAnimation('punch')) return;
+    if (this.attackType === 'crouch_kick' && anim.hasAnimation('crouch_kick')) return;
+
+    // Запасная фейковая анимация (если файл ещё не добавлен)
     const attackBox = this.getAttackBox(player);
 
     if (this.attackType === 'bag') {
@@ -98,14 +109,8 @@ export class PlayerCombat {
 
       ctx.fillStyle = '#1A1A1A';
       ctx.fillRect(bagX - 2, bagY - 2, bagW + 4, bagH + 4);
-
       ctx.fillStyle = '#FFD300';
       ctx.fillRect(bagX, bagY, bagW, bagH);
-
-      ctx.fillStyle = '#222831';
-      ctx.fillRect(bagX, bagY + 8, bagW, 6);
-      ctx.fillRect(bagX + 10, bagY, 4, bagH);
-      ctx.fillRect(bagX + 20, bagY, 4, bagH);
     } else {
       const fistSize = 18;
       const fistY = Math.round(attackBox.y + (attackBox.height - fistSize) / 2);
@@ -115,7 +120,6 @@ export class PlayerCombat {
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.fillRect(Math.round(attackBox.x), fistY + 4, attackBox.width, fistSize - 8);
-
       ctx.fillStyle = '#FFD300';
       ctx.fillRect(fistX - 2, fistY - 2, fistSize + 4, fistSize + 4);
       ctx.fillStyle = '#222831';

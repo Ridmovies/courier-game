@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.js';
 
 export class HUD {
-  static draw(ctx, health, maxHealth, score, levelName, timeLeft, isGameOver, isTimeOut = false, isLevelComplete = false, hasNextLevel = false) {
+  static draw(ctx, health, maxHealth, score, levelName, timeLeft, isGameOver, isTimeOut = false, isCaughtByCop = false, isLevelComplete = false, hasNextLevel = false) {
     // 1. Рисуем 3 сердечка сверху слева
     const startX = 24;
     const startY = 24;
@@ -58,6 +58,14 @@ export class HUD {
           '#E63946',
           'Вы не успели доставить посылку вовремя',
           'Нажми [R] или [Enter], чтобы попробовать снова'
+        );
+      } else if (isCaughtByCop) {
+        this.drawEndScreen(
+          ctx,
+          'ВАС ЗАДЕРЖАЛ ПАТРУЛЬ!',
+          '#2979FF',
+          'Полицейский догнал курьера!',
+          'Нажми [R] или [Enter], чтобы убежать снова'
         );
       } else {
         this.drawEndScreen(

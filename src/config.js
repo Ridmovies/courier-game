@@ -36,14 +36,17 @@ export const CONFIG = {
     REMOVE_MAGENTA: true,     // Автоматическая очистка розового контура с каждой полоски
     SHOW_HITBOX: true,        // Жёлтая рамка хитбокса
 
-    // Список анимаций (укажи количество кадров в каждой горизонтальной полоске)
+    // Список анимаций (укажи точное количество кадров в каждой полоске)
     ANIMATIONS: {
-      idle:  { src: 'assets/sprites/courier/idle.png',  frames: 10 },
-      run:   { src: 'assets/sprites/courier/run.png',   frames: 12 },
-      jump:  { src: 'assets/sprites/courier/jump.png',  frames: 8 },
-      punch: { src: 'assets/sprites/courier/punch.png', frames: 3 }
+      idle:        { src: 'assets/sprites/courier/idle.png',        frames: 4 },
+      run:         { src: 'assets/sprites/courier/run.png',         frames: 6 },
+      jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10 },
+      punch:       { src: 'assets/sprites/courier/punch.png',       frames: 3 },
+      bag_attack:  { src: 'assets/sprites/courier/bag_attack.png',  frames: 12 },
+      crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7 },
+      crouch_walk: { src: 'assets/sprites/courier/crouch_walk.png', frames: 4 },
+      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 3 }
     },
-
     // Движение и бой
     SPEED: 320,               // Обычная стартовая скорость бега
     MAX_RUN_SPEED: 540,       // Максимальная скорость спринта (~в 1.7 раза быстрее)
@@ -63,8 +66,8 @@ export const CONFIG = {
     // Параметры мощного удара жёлтой термосумкой (E или Shift)
     BAG_ATTACK_RANGE: 76,         // Сумка бьёт дальше, чем кулак
     BAG_ATTACK_HEIGHT: 52,        // Широкий размах по вертикали
-    BAG_ATTACK_DURATION: 0.35,    // Размах чуть дольше и ощутимее
-    BAG_ATTACK_COOLDOWN: 1.4,    // Перезарядка тяжёлого удара
+    BAG_ATTACK_DURATION: 1,    // Размах чуть дольше и ощутимее
+    BAG_ATTACK_COOLDOWN: 1,    // Перезарядка тяжёлого удара
     BAG_ATTACK_DAMAGE: 2,         // Сносит сразу 2 жизни!
 
     BODY_COLOR: '#222831',
@@ -164,6 +167,18 @@ export const CONFIG = {
       CAN_WIDTH: 24,
       CAN_HEIGHT: 28,
       CAN_SPRITE: 'assets/sprites/can.png'
+    },
+        // Неуязвимый преследователь: Толстый полицейский (символ 'M' на карте)
+    FAT_COP: {
+      WIDTH: 84,                // Шире обычного персонажа
+      HEIGHT: 132,              // Чуть выше курьера
+      SPRITE_IMAGE: 'assets/sprites/fat_cop.png',
+      SPRITE_WIDTH: 140,
+      SPRITE_HEIGHT: 140,
+      SPRITE_OFFSET_Y: 5,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true,
+      SPEED: 265                // Чуть медленнее базовой скорости курьера (320)
     }
   },
 
