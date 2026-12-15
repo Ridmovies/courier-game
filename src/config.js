@@ -79,13 +79,13 @@ export const CONFIG = {
   OBSTACLES: {
     CAR: {
       // Хитбокс автомобиля (широкий и невысокий, чтобы легко запрыгивать сверху)
-      WIDTH: 200,
-      HEIGHT: 100,
+      WIDTH: 220,
+      HEIGHT: 90,
 
       // Путь к будущей PNG-картинке машины (пока файла нет — рисуется хитбокс-примитив)
       SPRITE_IMAGE: 'assets/sprites/taxi.png',
-      SPRITE_WIDTH: 200,
-      SPRITE_HEIGHT: 100,
+      SPRITE_WIDTH: 240,
+      SPRITE_HEIGHT: 120,
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true       // Включаем яркую рамку хитбокса машины

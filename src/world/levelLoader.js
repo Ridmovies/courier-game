@@ -85,7 +85,7 @@ export class LevelLoader {
         } else if (symbol === 'B') {
           enemies.push(new Dog(worldX));
         } else if (symbol === 'C') {
-          platforms.push(new Car(worldX));
+          platforms.push(...Car.createCompoundCar(worldX));
         } else if (symbol === 'D') {
           const door = new DestructibleDoor(worldX);
           platforms.push(door);
