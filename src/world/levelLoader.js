@@ -7,6 +7,8 @@ import { RoofBlock } from '../entities/roofBlock.js';
 import { FinishPoint } from '../entities/finishPoint.js';
 import { DestructibleDoor } from '../entities/destructibleDoor.js';
 import { FatCop } from '../entities/fatCop.js';
+import { Dog } from '../entities/dog.js';
+
 
 
 
@@ -80,6 +82,8 @@ export class LevelLoader {
           const cashier = new Cashier(worldX);
           if (isRooftop) cashier.y = cellBottomY - cashier.height;
           enemies.push(cashier);
+        } else if (symbol === 'B') {
+          enemies.push(new Dog(worldX));
         } else if (symbol === 'C') {
           platforms.push(new Car(worldX));
         } else if (symbol === 'D') {

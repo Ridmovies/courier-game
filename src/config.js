@@ -190,6 +190,21 @@ export const CONFIG = {
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true,
       SPEED: 265
+    },
+
+        // Бродячий агрессивный пёс (символ 'B' на карте — только перепрыгивать!)
+    DOG: {
+      WIDTH: 76,                // Длинный, но очень низкий хитбокс
+      HEIGHT: 44,
+      SPRITE_IMAGE: 'assets/sprites/dog.png',
+      SPRITE_WIDTH: 96,
+      SPRITE_HEIGHT: 64,
+      SPRITE_OFFSET_Y: 4,
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true,
+      SPEED: 220,               // Шустро бежит навстречу курьеру
+      ACTIVATION_RANGE: 950,     // Начинает бежать, когда курьер приближается на 950px
+      MAX_HEALTH: 5             // Выдерживает 5 коротких ударов
     }
     
   },
