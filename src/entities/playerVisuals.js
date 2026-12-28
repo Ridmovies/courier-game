@@ -24,38 +24,22 @@ export class PlayerVisuals {
 
   update(player, isMovingHorizontally, sprintProgress, deltaTime) {
     const cfg = CONFIG.PLAYER;
-
-    // В приседе шагаем спокойно, а при беге стоя ускоряем кадры от разгона
-    if (player.isCrouching) {
-      this.animator.frameInterval = cfg.FRAME_INTERVAL;
-    } else {
-      this.animator.frameInterval = Math.round(cfg.FRAME_INTERVAL - 50 * sprintProgress);
-    }
-
-    this.animator.flipX = (player.facing === -1);
     const combat = player.combat;
 
-    // Приоритеты анимаций:
-    // 1. Удары (сумкой, ногой в приседе, кулаком стоя)
+    // 1. Определяем приоритет и переключаем нужную анимацию
     if (combat.isAttacking && combat.attackType === 'bag' && this.animator.hasAnimation('bag_attack')) {
       this.animator.play('bag_attack');
     } else if (combat.isAttacking && combat.attackType === 'crouch_kick' && this.animator.hasAnimation('crouch_kick')) {
       this.animator.play('crouch_kick');
     } else if (combat.isAttacking && this.animator.hasAnimation('punch')) {
       this.animator.play('punch');
-    }
-    // 2. В воздухе (прыжок)
-    else if (!player.isGrounded && this.animator.hasAnimation('jump')) {
+    } else if (!player.isGrounded && this.animator.hasAnimation('jump')) {
       this.animator.play('jump');
-    }
-    // 3. В приседе (ходьба гуськом или присед на месте)
-    else if (player.isCrouching && isMovingHorizontally && this.animator.hasAnimation('crouch_walk')) {
+    } else if (player.isCrouching && isMovingHorizontally && this.animator.hasAnimation('crouch_walk')) {
       this.animator.play('crouch_walk');
     } else if (player.isCrouching && this.animator.hasAnimation('crouch')) {
       this.animator.play('crouch');
-    }
-    // 4. Стоя на земле (бег или покой)
-    else if (isMovingHorizontally && player.isGrounded && this.animator.hasAnimation('run')) {
+    } else if (isMovingHorizontally && player.isGrounded && this.animator.hasAnimation('run')) {
       this.animator.play('run');
     } else if (this.animator.hasAnimation('idle')) {
       this.animator.play('idle');
@@ -63,8 +47,24 @@ export class PlayerVisuals {
       this.animator.play('run');
     }
 
+    // 2. Настраиваем скорость (задержку между кадрами) для уже выбранной анимации
+    const currentAnimName = this.animator.currentAnimName;
+    const animConfig = cfg.ANIMATIONS[currentAnimName];
+
+    if (currentAnimName === 'run') {
+      const baseRunInterval = (animConfig && animConfig.interval) ? animConfig.interval : cfg.FRAME_INTERVAL;
+      this.animator.frameInterval = Math.round(baseRunInterval - 50 * sprintProgress);
+    } else if (animConfig && animConfig.interval) {
+      this.animator.frameInterval = animConfig.interval;
+    } else {
+      this.animator.frameInterval = cfg.FRAME_INTERVAL;
+    }
+
+    // 3. Разворот влево/вправо и обновление таймера кадров
+    this.animator.flipX = (player.facing === -1);
     this.animator.update(deltaTime * 1000);
   }
+
 
   draw(ctx, player) {
     const cfg = CONFIG.PLAYER;

@@ -36,16 +36,16 @@ export const CONFIG = {
     REMOVE_MAGENTA: true,     // Автоматическая очистка розового контура с каждой полоски
     SHOW_HITBOX: true,        // Жёлтая рамка хитбокса
 
-    // Список анимаций (укажи точное количество кадров в каждой полоске)
+    // Список анимаций (interval — задержка между кадрами в мс; если не указан, берётся FRAME_INTERVAL)
     ANIMATIONS: {
-      idle:        { src: 'assets/sprites/courier/idle.png',        frames: 4 },
-      run:         { src: 'assets/sprites/courier/run.png',         frames: 6 },
-      jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10 },
-      punch:       { src: 'assets/sprites/courier/punch.png',       frames: 3 },
-      bag_attack:  { src: 'assets/sprites/courier/bag_attack.png',  frames: 12 },
-      crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7 },
-      crouch_walk: { src: 'assets/sprites/courier/crouch_walk.png', frames: 4 },
-      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 3 }
+      idle:        { src: 'assets/sprites/courier/idle.png',        frames: 4,  interval: 260 }, // Спокойное дыхание стоя
+      run:         { src: 'assets/sprites/courier/run.png',         frames: 6 },                 // Скорость бега (управляется разгоном)
+      jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10, interval: 90 },
+      punch:       { src: 'assets/sprites/courier/punch.png',       frames: 3,  interval: 30 },
+      bag_attack:  { src: 'assets/sprites/courier/bag_attack.png',  frames: 12, interval: 80 },
+      crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7,  interval: 30 },
+      crouch_walk: { src: 'assets/sprites/courier/crouch_walk.png', frames: 4,  interval: 140 },
+      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 3,  interval: 60 }
     },
     // Движение и бой
     SPEED: 320,               // Обычная стартовая скорость бега
