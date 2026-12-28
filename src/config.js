@@ -116,11 +116,8 @@ export const CONFIG = {
 
         // Разрушаемая дверь / деревянная баррикада (символ 'D' на карте)
     DOOR: {
-      WIDTH: 44,
+      WIDTH: 52,
       HEIGHT: 260,             // Высокая дверь, чтобы нельзя было просто перепрыгнуть — нужно выбить!
-      SPRITE_IMAGE: 'assets/sprites/door.png',
-      SPRITE_WIDTH: 64,
-      SPRITE_HEIGHT: 260,
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true,
@@ -183,7 +180,7 @@ export const CONFIG = {
       CAN_THROW_FORCE: 620,     // Сила подброса банки вверх (образует навес/дугу)
       CAN_WIDTH: 24,
       CAN_HEIGHT: 28,
-      CAN_SPRITE: 'assets/sprites/can.png'
+      //CAN_SPRITE: 'assets/sprites/can.png'
     },
 
         // Неуязвимый преследователь: Толстый полицейский (символ 'M' на карте)
@@ -218,8 +215,8 @@ export const CONFIG = {
 
   // Настройки точки финиша (спидран-подсчёт очков)
   FINISH: {
-    WIDTH: 64,
-    HEIGHT: 120,
+    WIDTH: 96,
+    HEIGHT: 128,
     SPRITE_IMAGE: 'assets/sprites/finish.png',
     SPRITE_WIDTH: 96,
     SPRITE_HEIGHT: 128,
