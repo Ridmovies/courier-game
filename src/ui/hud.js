@@ -28,29 +28,31 @@ export class HUD {
       this.drawPixelHeart(ctx, startX + i * spacing, startY, isFull);
     }
 
-    // 2. Название уровня и точный спидран-таймер (с сотыми секунды!) сверху по центру
+    // 2. Точный спидран-таймер сверху по центру (название уровня убрали)
     ctx.save();
-    ctx.font = 'bold 20px "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-
-    ctx.fillStyle = '#111111';
-    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2 + 2, 20);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(levelName, CONFIG.CANVAS_WIDTH / 2, 18);
 
     const safeTime = Math.max(0, timeLeft);
     const isUrgent = (10 >= safeTime) && (safeTime > 0);
     const blinkRed = isUrgent && (Math.floor(safeTime * 6) % 2 === 0);
 
-    // Формат с сотыми секунды: 44.85
     const timeText = `TIME: ${safeTime.toFixed(2).padStart(5, '0')}`;
-    ctx.font = 'bold 30px "Courier New", monospace';
+    const centerX = CONFIG.CANVAS_WIDTH / 2;
+    const topY = 24;
 
-    ctx.fillStyle = '#111111';
-    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2 + 2, 48);
-    ctx.fillStyle = isUrgent ? (blinkRed ? '#E63946' : '#FFD300') : '#2ECC71';
-    ctx.fillText(timeText, CONFIG.CANVAS_WIDTH / 2, 46);
+    // Увеличенный шрифт 38px (было 30px)
+    ctx.font = 'bold 38px "Courier New", monospace';
+
+    // Толстая чёрная обводка, чтобы цифры чётко читались даже на ярком небе
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#111111';
+    ctx.strokeText(timeText, centerX, topY);
+
+    // Ярко-белый цвет в обычном режиме, мигающий красно-жёлтый на последних 10 сек
+    ctx.fillStyle = isUrgent ? (blinkRed ? '#FF3B30' : '#FFD300') : '#FFFFFF';
+    ctx.fillText(timeText, centerX, topY);
+
 
     // 3. Счётчик SCORE сверху справа
     ctx.font = 'bold 26px "Courier New", monospace';

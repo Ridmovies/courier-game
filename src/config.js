@@ -92,12 +92,12 @@ export const CONFIG = {
     },
         // Открытый канализационный люк (символ 'O' на карте)
     MANHOLE: {
-      WIDTH: 76,               // Ширина провала (легко перепрыгнуть с разбега)
+      WIDTH: 100,               // Ширина провала (легко перепрыгнуть с разбега)
       HEIGHT: 24,              // Визуальная глубина нарисованного люка на дороге
       SPRITE_IMAGE: 'assets/sprites/manhole.png',
-      SPRITE_WIDTH: 96,
-      SPRITE_HEIGHT: 36,
-      SPRITE_OFFSET_Y: 0,
+      SPRITE_WIDTH: 180,
+      SPRITE_HEIGHT: 180,
+      SPRITE_OFFSET_Y: -80,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true
     },
@@ -107,9 +107,9 @@ export const CONFIG = {
       WIDTH: 140,              // Широкая яма на дороге (нужен хороший прыжок)
       HEIGHT: 34,
       SPRITE_IMAGE: 'assets/sprites/trench.png',
-      SPRITE_WIDTH: 160,
-      SPRITE_HEIGHT: 64,
-      SPRITE_OFFSET_Y: 0,
+      SPRITE_WIDTH: 220,
+      SPRITE_HEIGHT: 220,
+      SPRITE_OFFSET_Y: -110,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true
     },
@@ -126,6 +126,13 @@ export const CONFIG = {
       SHOW_HITBOX: true,
       MAX_HEALTH: 4,           // Выбивается за 4 удара кулаком или 2 удара термосумкой!
       SCORE_REWARD: 50         // Небольшой бонус очков за выбитую дверь
+    },
+    // Тайлы зданий для уровня «Крыши» (стена заполняется квадратами 64x64, карниз рисуется кодом)
+    ROOF: {
+      TILE_SIZE: 64,
+      WALL_SPRITE: 'assets/sprites/roof_wall.png',
+      REMOVE_MAGENTA: true,
+      SHOW_HITBOX: true
     }
   },
 
