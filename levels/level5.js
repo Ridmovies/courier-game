@@ -1,6 +1,6 @@
 export const LEVEL_5 = {
   name: 'Уровень 5: Разборки в Бронксе',
-  backgroundImage: 'assets/backgrounds/bronx_slums.png',
+  backgroundImage: 'assets/backgrounds/bronx_slums.webp',
   groundHeight: 100, // Оставь своё подобранное значение пола!
   timeLimit: 75,
   map: [

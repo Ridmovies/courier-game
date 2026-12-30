@@ -1,6 +1,6 @@
 export const LEVEL_4 = {
   name: 'Уровень 4: Крыши',
-  backgroundImage: 'assets/backgrounds/rooftops.png',
+  backgroundImage: 'assets/backgrounds/rooftops.webp',
   isRooftopLevel: true,
   timeLimit: 50,
   map: [

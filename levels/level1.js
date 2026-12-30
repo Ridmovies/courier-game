@@ -8,7 +8,7 @@
 
 export const LEVEL_1 = {
   name: 'Уровень 1: Летний город',
-  backgroundImage: 'assets/backgrounds/city_summer.png',
+  backgroundImage: 'assets/backgrounds/city_summer.webp',
   groundHeight: 100, // Поставь своё значение для 1-го фона!
   timeLimit: 45,     // 45 секунд на доставку
   map: [

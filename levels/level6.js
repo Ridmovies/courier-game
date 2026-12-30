@@ -1,6 +1,6 @@
 export const LEVEL_6 = {
   name: 'Уровень 6: Погоня от патруля',
-  backgroundImage: 'assets/backgrounds/police_chase.png',
+  backgroundImage: 'assets/backgrounds/police_chase.webp',
   groundHeight: 100, // Оставь своё подобранное значение дороги!
   timeLimit: 55,
   map: [

@@ -1,6 +1,6 @@
 export const LEVEL_3 = {
   name: 'Уровень 3: Супермаркет',
-  backgroundImage: 'assets/backgrounds/supermarket.png',
+  backgroundImage: 'assets/backgrounds/supermarket.webp',
   groundHeight: 100, // Оставь своё подобранное значение пола супермаркета
   timeLimit: 35,     // 35 секунд на доставку
   map: [

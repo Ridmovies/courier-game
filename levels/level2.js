@@ -1,6 +1,6 @@
 export const LEVEL_2 = {
   name: 'Уровень 2: Вечерний район',
-  backgroundImage: 'assets/backgrounds/city_sunset.png',
+  backgroundImage: 'assets/backgrounds/city_sunset.webp',
   groundHeight: 100, // Оставь своё подобранное значение дороги!
   timeLimit: 50,
   map: [
