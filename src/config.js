@@ -15,7 +15,7 @@ export const CONFIG = {
   WORLD: {
     TILE_SIZE: 64,           // Размер одной клетки сетки в пикселях (64x64)
     CAMERA_THRESHOLD_X: 450,
-    BACKGROUND_IMAGE: 'assets/backgrounds/city_summer.png',
+    BACKGROUND_IMAGE: 'assets/backgrounds/city_summer.webp',
     BACKGROUND_SPEED_FACTOR: 1.0, // Было 0.6 — теперь дорога и враги движутся с одной скоростью
     DEFAULT_TIME_LIMIT: 45   // Время на доставку по умолчанию (в секундах)
   },
@@ -38,14 +38,14 @@ export const CONFIG = {
 
     // Список анимаций (interval — задержка между кадрами в мс; если не указан, берётся FRAME_INTERVAL)
     ANIMATIONS: {
-      idle:        { src: 'assets/sprites/courier/idle.png',        frames: 27,  interval: 260 }, // Спокойное дыхание стоя
-      run:         { src: 'assets/sprites/courier/run.png',         frames: 6 },                 // Скорость бега (управляется разгоном)
-      jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10, interval: 60 },
-      punch:       { src: 'assets/sprites/courier/punch.png',       frames: 6,  interval: 30 },
-      bag_attack:  { src: 'assets/sprites/courier/bag_attack.png',  frames: 12, interval: 80 },
-      crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7,  interval: 60, loop: false },
-      crouch_walk: { src: 'assets/sprites/courier/crouch_walk.png', frames: 4,  interval: 140 },
-      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 10,  interval: 30 }
+      idle:        { src: 'assets/sprites/courier/idle.webp',        frames: 27,  interval: 260 }, // Спокойное дыхание стоя
+      run:         { src: 'assets/sprites/courier/run.webp',         frames: 6 },                 // Скорость бега (управляется разгоном)
+      jump:        { src: 'assets/sprites/courier/jump.webp',        frames: 10, interval: 60 },
+      punch:       { src: 'assets/sprites/courier/punch.webp',       frames: 6,  interval: 30 },
+      bag_attack:  { src: 'assets/sprites/courier/bag_attack.webp',  frames: 12, interval: 80 },
+      crouch:      { src: 'assets/sprites/courier/crouch.webp',      frames: 7,  interval: 60, loop: false },
+      crouch_walk: { src: 'assets/sprites/courier/crouch_walk.webp', frames: 4,  interval: 140 },
+      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.webp', frames: 10,  interval: 30 }
     },
     // Движение и бой
     SPEED: 320,               // Обычная стартовая скорость бега
@@ -83,7 +83,7 @@ export const CONFIG = {
       HEIGHT: 90,
 
       // Путь к будущей PNG-картинке машины (пока файла нет — рисуется хитбокс-примитив)
-      SPRITE_IMAGE: 'assets/sprites/taxi.png',
+      SPRITE_IMAGE: 'assets/sprites/taxi.webp',
       SPRITE_WIDTH: 240,
       SPRITE_HEIGHT: 120,
       SPRITE_OFFSET_Y: 0,
@@ -94,7 +94,7 @@ export const CONFIG = {
     MANHOLE: {
       WIDTH: 100,               // Ширина провала (легко перепрыгнуть с разбега)
       HEIGHT: 24,              // Визуальная глубина нарисованного люка на дороге
-      SPRITE_IMAGE: 'assets/sprites/manhole.png',
+      SPRITE_IMAGE: 'assets/sprites/manhole.webp',
       SPRITE_WIDTH: 180,
       SPRITE_HEIGHT: 180,
       SPRITE_OFFSET_Y: -80,
@@ -107,7 +107,7 @@ export const CONFIG = {
     TRENCH: {
       WIDTH: 200,              // Широкая яма на дороге (нужен хороший прыжок)
       HEIGHT: 34,
-      SPRITE_IMAGE: 'assets/sprites/trench.png',
+      SPRITE_IMAGE: 'assets/sprites/trench.webp',
       SPRITE_WIDTH: 340,
       SPRITE_HEIGHT: 300,
       SPRITE_OFFSET_Y: -140,
@@ -137,7 +137,7 @@ export const CONFIG = {
     // Тайлы зданий для уровня «Крыши» (стена заполняется квадратами 64x64, карниз рисуется кодом)
     ROOF: {
       TILE_SIZE: 64,
-      WALL_SPRITE: 'assets/sprites/roof_wall.png',
+      WALL_SPRITE: 'assets/sprites/roof_wall.webp',
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: false
     }
@@ -159,9 +159,9 @@ export const CONFIG = {
       REMOVE_MAGENTA: true,     // Автоочистка розового контура
       SHOW_HITBOX: false,        // Красная рамка хитбокса врага
 
-      // Список анимаций гопника (укажи реальное число кадров в walk.png!)
+      // Список анимаций гопника (укажи реальное число кадров в walk.webp!)
       ANIMATIONS: {
-        walk: { src: 'assets/sprites/gopnik/walk.png', frames: 6 }
+        walk: { src: 'assets/sprites/gopnik/walk.webp', frames: 6 }
       },
 
       // Движение и бой
@@ -175,7 +175,7 @@ export const CONFIG = {
     CASHIER: {
       WIDTH: 64,
       HEIGHT: 128,
-      SPRITE_IMAGE: 'assets/sprites/cashier.png',
+      SPRITE_IMAGE: 'assets/sprites/cashier.webp',
       SPRITE_SIZE: 128,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
@@ -198,7 +198,7 @@ export const CONFIG = {
     FAT_COP: {
       WIDTH: 84,
       HEIGHT: 132,
-      SPRITE_IMAGE: 'assets/sprites/fat_cop.png',
+      SPRITE_IMAGE: 'assets/sprites/fat_cop.webp',
       SPRITE_WIDTH: 140,
       SPRITE_HEIGHT: 140,
       SPRITE_OFFSET_Y: 5,
@@ -238,7 +238,7 @@ export const CONFIG = {
   MENU: {
     GAME_TITLE: 'КУРЬЕР: ДОСТАВКА ЛЮБОЙ ЦЕНОЙ',
     SUBTITLE: '16-BIT ARCADE ACTION',
-    BACKGROUND_IMAGE: 'assets/backgrounds/menu_bg.png' // Будущая картинка для заставки (1280x720)
+    BACKGROUND_IMAGE: 'assets/backgrounds/menu_bg.webp' // Будущая картинка для заставки (1280x720)
   }
 
 };
