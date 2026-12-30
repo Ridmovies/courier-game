@@ -13,15 +13,17 @@ export class SpriteAnimator {
     this.flipX = false;               // Отражение по горизонтали (true = влево)
   }
 
-  addAnimation(name, image, totalFrames) {
+  addAnimation(name, image, totalFrames, loop = true) {
     this.animations[name] = {
       image: image,
-      totalFrames: totalFrames
+      totalFrames: totalFrames,
+      loop: loop
     };
     if (!this.currentAnimName) {
       this.currentAnimName = name;
     }
   }
+
 
     // Проверяет, загружена ли такая анимация (чтобы не переключаться на пустоту)
   hasAnimation(name) {
@@ -50,10 +52,17 @@ export class SpriteAnimator {
 
     this.frameTimer += deltaTime;
     if (this.frameTimer >= this.frameInterval) {
-      this.currentFrame = (this.currentFrame + 1) % anim.totalFrames;
+      if (anim.loop) {
+        // Обычная зацикленная анимация (бег, покой и т.д.)
+        this.currentFrame = (this.currentFrame + 1) % anim.totalFrames;
+      } else if (anim.totalFrames - 1 > this.currentFrame) {
+        // Одноразовая анимация: доходим до последнего кадра и замираем на нём!
+        this.currentFrame++;
+      }
       this.frameTimer = 0;
     }
   }
+
 
   draw(ctx, x, y) {
     const anim = this.animations[this.currentAnimName];

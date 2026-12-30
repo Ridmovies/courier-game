@@ -43,7 +43,7 @@ export const CONFIG = {
       jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10, interval: 90 },
       punch:       { src: 'assets/sprites/courier/punch.png',       frames: 3,  interval: 30 },
       bag_attack:  { src: 'assets/sprites/courier/bag_attack.png',  frames: 12, interval: 80 },
-      crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7,  interval: 30 },
+      crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7,  interval: 60, loop: false },
       crouch_walk: { src: 'assets/sprites/courier/crouch_walk.png', frames: 4,  interval: 140 },
       crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 3,  interval: 60 }
     },
@@ -104,12 +104,12 @@ export const CONFIG = {
 
     // Раскопанный асфальт / стройка (символ 'H' на карте)
     TRENCH: {
-      WIDTH: 140,              // Широкая яма на дороге (нужен хороший прыжок)
+      WIDTH: 200,              // Широкая яма на дороге (нужен хороший прыжок)
       HEIGHT: 34,
       SPRITE_IMAGE: 'assets/sprites/trench.png',
-      SPRITE_WIDTH: 220,
-      SPRITE_HEIGHT: 220,
-      SPRITE_OFFSET_Y: -110,
+      SPRITE_WIDTH: 340,
+      SPRITE_HEIGHT: 300,
+      SPRITE_OFFSET_Y: -160,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true
     },

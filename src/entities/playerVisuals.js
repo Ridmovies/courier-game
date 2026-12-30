@@ -15,11 +15,13 @@ export class PlayerVisuals {
         animData.src,
         cfg.REMOVE_MAGENTA,
         (cleanedSheet) => {
-          this.animator.addAnimation(animName, cleanedSheet, animData.frames);
+          const isLoop = (animData.loop !== false);
+          this.animator.addAnimation(animName, cleanedSheet, animData.frames, isLoop);
           this.hasLoadedAnyAnim = true;
         }
       );
     }
+
   }
 
   update(player, isMovingHorizontally, sprintProgress, deltaTime) {
