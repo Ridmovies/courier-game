@@ -8,6 +8,7 @@ import { Background } from './world/background.js';
 import { LevelLoader } from './world/levelLoader.js';
 import { HUD } from './ui/hud.js';
 import { StartScreen } from './ui/startScreen.js';
+import { CreditsScreen } from './ui/creditsScreen.js';
 import { LEVEL_1 } from '../levels/level1.js';
 import { LEVEL_2 } from '../levels/level2.js';
 import { LEVEL_3 } from '../levels/level3.js';
@@ -24,6 +25,7 @@ ctx.imageSmoothingEnabled = false;
 
 const input = new InputHandler();
 const startScreen = new StartScreen();
+const creditsScreen = new CreditsScreen();
 
 const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6];
 let currentLevelIndex = 0;
@@ -47,6 +49,7 @@ let levelTimeLimit = 45;
 let timeLeft = 45;
 let lastTickSecond = 0;
 let score = 0;
+let finalLevelTime = 0;
 
 let isGameOver = false;
 let isTimeOut = false;
@@ -123,7 +126,17 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
+  if (gameState === 'CREDITS') {
+    if (event.code === 'Enter' || event.code === 'Escape' || event.code === 'Space') {
+      sound.stopMusic();
+      gameState = 'MENU';
+      menuErrorMessage = '';
+    }
+    return;
+  }
+
   if (event.code === 'Escape') {
+    sound.stopMusic();
     gameState = 'MENU';
     menuErrorMessage = '';
     return;
@@ -135,7 +148,6 @@ window.addEventListener('keydown', (event) => {
   }
 
   if (isLevelComplete) {
-    // Клавиша R позволяет сразу переиграть уровень и побить рекорд
     if (event.code === 'KeyR') {
       loadLevel(currentLevelIndex);
       return;
@@ -161,6 +173,13 @@ function gameLoop(timestamp) {
 
   if (gameState === 'MENU') {
     startScreen.draw(ctx, levelInput, menuErrorMessage);
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
+  if (gameState === 'CREDITS') {
+    creditsScreen.update(safeDeltaTime);
+    creditsScreen.draw(ctx, finalLevelTime, score);
     requestAnimationFrame(gameLoop);
     return;
   }
@@ -201,15 +220,13 @@ function gameLoop(timestamp) {
       if (fellInStreetPit || fellOffRoof) {
         player.health = 0;
         isGameOver = true;
-        sound.playFall();
+        sound.playGameOver()
       }
 
       if (finishPoint && !isGameOver) {
         finishPoint.update(worldScrollSpeed, safeDeltaTime);
 
-        // Спидран-финиш: считаем точное время забега и начисляем очки за скорость!
         if (Physics.checkCollision(player, finishPoint)) {
-          isLevelComplete = true;
           const elapsedTime = Math.max(0.01, levelTimeLimit - timeLeft);
 
           const speedPoints = Math.round(timeLeft * CONFIG.FINISH.TIME_SCORE_MULTIPLIER);
@@ -220,7 +237,16 @@ function gameLoop(timestamp) {
           currentLevelRecords = result.records;
           isNewBestRecord = result.isNewBest;
 
-          sound.playLevelComplete();
+          const isLastLevel = (currentLevelIndex === LEVELS.length - 1);
+          if (isLastLevel) {
+            finalLevelTime = elapsedTime;
+            creditsScreen.reset();
+            gameState = 'CREDITS';
+            sound.startCreditsMusic();
+          } else {
+            isLevelComplete = true;
+            sound.playLevelComplete();
+          }
         }
       }
 
@@ -315,6 +341,21 @@ function gameLoop(timestamp) {
     }
   }
 
+  background.draw(ctx);
+
+  for (const pit of pits) {
+    pit.draw(ctx);
+  }
+
+  for (const plat of platforms) {
+    plat.draw(ctx);
+  }
+
+  if (finishPoint) {
+    finishPoint.draw(ctx);
+  }
+
+  // Отрисовка мира и всех объектов
   background.draw(ctx);
 
   for (const pit of pits) {

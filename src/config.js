@@ -211,7 +211,6 @@ export const CONFIG = {
     DOG: {
       WIDTH: 76,                // Длинный, но очень низкий хитбокс
       HEIGHT: 44,
-      SPRITE_IMAGE: 'assets/sprites/dog.png',
       SPRITE_WIDTH: 96,
       SPRITE_HEIGHT: 64,
       SPRITE_OFFSET_Y: 4,

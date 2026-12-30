@@ -2,6 +2,7 @@ export class SoundManager {
   constructor() {
     this.ctx = null;
     this.isMuted = false;
+    this.musicTimer = null;
 
     // Браузеры разрешают включать звук только после первого действия пользователя
     window.addEventListener('keydown', () => this.initContext(), { once: true });
@@ -69,42 +70,47 @@ export class SoundManager {
     osc.stop(now + 0.25);
   }
 
-  // 3. Звук смерти / Game Over (грустная нисходящая лесенка из 4 нот)
+  // Звук проигрыша в стиле Duck Hunt (ехидный 8-битный проигрыш при промахе)
   playGameOver() {
     if (this.isMuted) return;
     this.initContext();
     if (!this.ctx) return;
 
     const now = this.ctx.currentTime;
-    // Ноты: До4 -> Си3 -> Ля#3 -> Ля3 (с вибрато на последней ноте)
-    const notes = [261.63, 246.94, 233.08, 220.00];
-    const step = 0.18;
 
-    notes.forEach((freq, index) => {
+    // Классическая нисходящая 4-нотная фраза из Duck Hunt (D5 -> C#5 -> C5 -> B4)
+    const notes = [
+      { freq: 587.33, time: 0.00, dur: 0.14 }, // Ре
+      { freq: 554.37, time: 0.16, dur: 0.14 }, // До-диез
+      { freq: 523.25, time: 0.32, dur: 0.14 }, // До
+      { freq: 493.88, time: 0.48, dur: 0.45 }  // Си (тянется с лёгким падением тона)
+    ];
+
+    notes.forEach((n, index) => {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
+      const startTime = now + n.time;
 
-      const startTime = now + index * step;
-      const duration = index === notes.length - 1 ? 0.55 : step * 0.9;
+      // Прямоугольная волна — фирменный тембр приставки Dendy / NES
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(n.freq, startTime);
 
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, startTime);
-
-      // На последней ноте плавно опускаем тон вниз
-      if (index === notes.length - 1) {
-        osc.frequency.linearRampToValueAtTime(175, startTime + duration);
+      // На последней длинной ноте делаем характерное «понурое» съезжание вниз
+      if (index === 3) {
+        osc.frequency.linearRampToValueAtTime(466.16, startTime + n.dur);
       }
 
-      gain.gain.setValueAtTime(0.22, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      gain.gain.setValueAtTime(0.16, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + n.dur);
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
 
       osc.start(startTime);
-      osc.stop(startTime + duration);
+      osc.stop(startTime + n.dur);
     });
   }
+
 
     // 4. Звук замаха кулаком (быстрый воздушный свист)
   playPunchSwing() {
@@ -381,6 +387,63 @@ export class SoundManager {
     osc.start(now);
     osc.stop(now + 0.08);
   }
+
+    // 15. Запуск зацикленной 16-битной мелодии для финальных титров
+  startCreditsMusic() {
+    if (this.isMuted) return;
+    this.initContext();
+    if (!this.ctx) return;
+
+    this.stopMusic(); // На случай если музыка уже играет
+
+    // Бодрая аркадная мелодия из 16 нот (частоты в Гц, 0 — пауза)
+    const melody = [
+      523.25, 659.25, 783.99, 1046.50,
+      783.99, 659.25, 587.33, 698.46,
+      880.00, 783.99, 659.25, 523.25,
+      587.33, 493.88, 523.25, 0
+    ];
+
+    let stepIndex = 0;
+    const noteDuration = 0.22; // Длительность одной ноты (в секундах)
+
+    const playNextNote = () => {
+      if (this.isMuted || !this.ctx) return;
+
+      const freq = melody[stepIndex];
+      stepIndex = (stepIndex + 1) % melody.length;
+
+      if (freq > 0) {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle'; // Мягкий ретро-тембр, как на приставке
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + noteDuration * 0.9);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + noteDuration * 0.9);
+      }
+    };
+
+    playNextNote();
+    this.musicTimer = setInterval(playNextNote, noteDuration * 1000);
+  }
+
+  // 16. Остановка фоновой музыки (при возврате в главное меню)
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
 
 
 
