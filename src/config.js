@@ -38,14 +38,14 @@ export const CONFIG = {
 
     // Список анимаций (interval — задержка между кадрами в мс; если не указан, берётся FRAME_INTERVAL)
     ANIMATIONS: {
-      idle:        { src: 'assets/sprites/courier/idle.png',        frames: 4,  interval: 260 }, // Спокойное дыхание стоя
+      idle:        { src: 'assets/sprites/courier/idle.png',        frames: 27,  interval: 260 }, // Спокойное дыхание стоя
       run:         { src: 'assets/sprites/courier/run.png',         frames: 6 },                 // Скорость бега (управляется разгоном)
-      jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10, interval: 90 },
-      punch:       { src: 'assets/sprites/courier/punch.png',       frames: 3,  interval: 30 },
+      jump:        { src: 'assets/sprites/courier/jump.png',        frames: 10, interval: 60 },
+      punch:       { src: 'assets/sprites/courier/punch.png',       frames: 6,  interval: 30 },
       bag_attack:  { src: 'assets/sprites/courier/bag_attack.png',  frames: 12, interval: 80 },
       crouch:      { src: 'assets/sprites/courier/crouch.png',      frames: 7,  interval: 60, loop: false },
       crouch_walk: { src: 'assets/sprites/courier/crouch_walk.png', frames: 4,  interval: 140 },
-      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 3,  interval: 60 }
+      crouch_kick: { src: 'assets/sprites/courier/crouch_kick.png', frames: 10,  interval: 30 }
     },
     // Движение и бой
     SPEED: 320,               // Обычная стартовая скорость бега
@@ -68,7 +68,7 @@ export const CONFIG = {
     BAG_ATTACK_HEIGHT: 52,        // Широкий размах по вертикали
     BAG_ATTACK_DURATION: 1,    // Размах чуть дольше и ощутимее
     BAG_ATTACK_COOLDOWN: 1,    // Перезарядка тяжёлого удара
-    BAG_ATTACK_DAMAGE: 2,         // Сносит сразу 2 жизни!
+    BAG_ATTACK_DAMAGE: 3,         // Сносит сразу 2 жизни!
 
     BODY_COLOR: '#222831',
     BAG_COLOR: '#FFD300'
@@ -109,7 +109,7 @@ export const CONFIG = {
       SPRITE_IMAGE: 'assets/sprites/trench.png',
       SPRITE_WIDTH: 340,
       SPRITE_HEIGHT: 300,
-      SPRITE_OFFSET_Y: -160,
+      SPRITE_OFFSET_Y: -140,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: true
     },
