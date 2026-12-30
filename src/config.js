@@ -25,7 +25,7 @@ export const CONFIG = {
     // Хитбокс (зона столкновений)
     WIDTH: 64,
     HEIGHT: 128,
-    CROUCH_HEIGHT: 32,
+    CROUCH_HEIGHT: 64,
 
     // Настройки покадровой анимации (SpriteAnimator)
     FRAME_WIDTH: 64,          // Ширина 1 кадра в PNG (64x64)
@@ -173,14 +173,15 @@ export const CONFIG = {
       MAX_HEALTH: 3,
       SCORE_REWARD: 150,
 
-      // Настройки броска банок навесом
-      THROW_INTERVAL: 2.1,      // Бросает новую банку каждые 2.1 секунды
-      THROW_RANGE: 750,         // Начинает кидать, когда курьер ближе 750px
-      CAN_SPEED_X: 340,         // Скорость полёта банки влево
-      CAN_THROW_FORCE: 620,     // Сила подброса банки вверх (образует навес/дугу)
+      // Настройки броска банок по разным траекториям
+      THROW_INTERVAL: 1.9,
+      THROW_RANGE: 900,         // Начинает кидать издалека (900px)
+      CAN_SPEED_X_MIN: 260,     // Ближний навес (падает ближе к прилавку)
+      CAN_SPEED_X_MAX: 540,     // Дальний бросок (улетает далеко навстречу курьеру!)
+      CAN_THROW_FORCE_MIN: 520, // Более низкий/пологий бросок
+      CAN_THROW_FORCE_MAX: 740, // Высокий навес
       CAN_WIDTH: 24,
-      CAN_HEIGHT: 28,
-      //CAN_SPRITE: 'assets/sprites/can.png'
+      CAN_HEIGHT: 28
     },
 
         // Неуязвимый преследователь: Толстый полицейский (символ 'M' на карте)
@@ -213,20 +214,16 @@ export const CONFIG = {
     
   },
 
-  // Настройки точки финиша (спидран-подсчёт очков)
+  // Настройки точки финиша (рисуется движком со светящейся вывеской EXIT)
   FINISH: {
-    WIDTH: 96,
-    HEIGHT: 128,
-    SPRITE_IMAGE: 'assets/sprites/finish.png',
-    SPRITE_WIDTH: 96,
-    SPRITE_HEIGHT: 128,
-    SPRITE_OFFSET_Y: 0,
-    REMOVE_MAGENTA: true,
+    WIDTH: 84,
+    HEIGHT: 150,
     SHOW_HITBOX: true,
-    BONUS_SCORE: 200,             // Базовый бонус за доставку
-    TIME_SCORE_MULTIPLIER: 100,   // +100 очков за каждую оставшуюся секунду (с точностью до сотых!)
-    HEALTH_BONUS: 100             // +100 очков за каждое целое сердечко на финише
+    BONUS_SCORE: 200,
+    TIME_SCORE_MULTIPLIER: 100,
+    HEALTH_BONUS: 100
   },
+
 
     // Настройки стартового экрана (главного меню)
   MENU: {

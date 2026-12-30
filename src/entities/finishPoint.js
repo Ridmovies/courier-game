@@ -1,5 +1,4 @@
 import { CONFIG } from '../config.js';
-import { SpriteLoader } from '../core/spriteLoader.js';
 
 export class FinishPoint {
   constructor(startX) {
@@ -11,21 +10,7 @@ export class FinishPoint {
     this.x = startX;
     this.y = CONFIG.CANVAS_HEIGHT - CONFIG.GROUND_HEIGHT - this.height;
 
-    this.pulseTimer = 0; // Таймер для лёгкого мерцания маячка
-
-    this.sprite = null;
-    this.isSpriteLoaded = false;
-
-    if (cfg.SPRITE_IMAGE) {
-      SpriteLoader.loadCleanSprite(
-        cfg.SPRITE_IMAGE,
-        cfg.REMOVE_MAGENTA,
-        (cleanedSprite) => {
-          this.sprite = cleanedSprite;
-          this.isSpriteLoaded = true;
-        }
-      );
-    }
+    this.pulseTimer = 0; // Таймер для анимации стрелки и мигания вывески
   }
 
   update(worldScrollSpeed, deltaTime) {
@@ -40,34 +25,65 @@ export class FinishPoint {
     const cfg = CONFIG.FINISH;
     const drawX = Math.round(this.x);
     const drawY = Math.round(this.y);
+    const centerX = Math.round(drawX + this.width / 2);
 
-    if (this.isSpriteLoaded && this.sprite) {
-      const spriteW = cfg.SPRITE_WIDTH;
-      const spriteH = cfg.SPRITE_HEIGHT;
-      const spriteX = Math.round(this.x + (this.width - spriteW) / 2);
-      const spriteY = Math.round((this.y + this.height) - spriteH + cfg.SPRITE_OFFSET_Y);
+    ctx.save();
 
-      ctx.drawImage(this.sprite, spriteX, spriteY, spriteW, spriteH);
-    } else {
-      // Временный пиксельный примитив: столб с зелёным флажком/вывеской доставки
-      // Столб
-      ctx.fillStyle = '#2C3E50';
-      ctx.fillRect(drawX + 10, drawY + 12, 8, this.height - 12);
+    // 1. Полупрозрачный зелёный луч / финишный коридор на всю высоту зоны
+    const glowAlpha = 0.14 + Math.sin(this.pulseTimer * 5) * 0.06;
+    ctx.fillStyle = `rgba(46, 204, 113, ${glowAlpha.toFixed(2)})`;
+    ctx.fillRect(drawX + 8, drawY + 46, this.width - 16, this.height - 46);
 
-      // Флажок / табличка
-      const isBright = Math.floor(this.pulseTimer * 4) % 2 === 0;
-      ctx.fillStyle = isBright ? '#2ECC71' : '#27AE60';
-      ctx.fillRect(drawX + 18, drawY + 16, 40, 28);
+    // 2. Два тёмных металлических столба по бокам арки
+    ctx.fillStyle = '#1E272E';
+    ctx.fillRect(drawX + 6, drawY + 42, 8, this.height - 42);
+    ctx.fillRect(drawX + this.width - 14, drawY + 42, 8, this.height - 42);
 
-      // Пиксельный значок галочки внутри флажка
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(drawX + 26, drawY + 30, 6, 6);
-      ctx.fillRect(drawX + 32, drawY + 34, 6, 6);
-      ctx.fillRect(drawX + 38, drawY + 26, 6, 8);
-      ctx.fillRect(drawX + 44, drawY + 20, 6, 8);
+    // 3. Финишная разметка «шашечка» на земле у основания
+    const checkerY = drawY + this.height - 10;
+    for (let i = 0; 6 > i; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#2ECC71' : '#FFFFFF';
+      ctx.fillRect(drawX + 6 + i * 12, checkerY, 12, 10);
     }
 
-    // Яркая зелёная рамка хитбокса финиша
+    // 4. Светящаяся 16-битная вывеска [ EXIT ] сверху
+    const signW = this.width + 16;
+    const signH = 38;
+    const signX = Math.round(centerX - signW / 2);
+    const signY = drawY + 12;
+    const isBlink = Math.floor(this.pulseTimer * 4) % 2 === 0;
+
+    // Тёмный корпус табло
+    ctx.fillStyle = '#0D1117';
+    ctx.fillRect(signX, signY, signW, signH);
+
+    // Мигающая неоновая рамка (ярко-зелёная / золотая)
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = isBlink ? '#2ECC71' : '#FFD300';
+    ctx.strokeRect(signX, signY, signW, signH);
+
+    // Крупная надпись EXIT внутри табло
+    ctx.font = 'bold 24px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isBlink ? '#FFFFFF' : '#2ECC71';
+    ctx.fillText('EXIT', centerX, signY + signH / 2 + 2);
+
+    // 5. Прыгающая пиксельная стрелка вниз над вывеской EXIT
+    const arrowBounce = Math.round(Math.sin(this.pulseTimer * 7) * 6);
+    const arrowY = signY - 26 + arrowBounce;
+
+    ctx.fillStyle = '#FFD300';
+    // Ножка стрелки
+    ctx.fillRect(centerX - 4, arrowY, 8, 10);
+    // Треугольный наконечник вниз
+    ctx.fillRect(centerX - 12, arrowY + 10, 24, 4);
+    ctx.fillRect(centerX - 8, arrowY + 14, 16, 4);
+    ctx.fillRect(centerX - 4, arrowY + 18, 8, 4);
+
+    ctx.restore();
+
+    // 6. Зелёная рамка хитбокса (если включена отладка)
     if (cfg.SHOW_HITBOX) {
       ctx.strokeStyle = '#2ECC71';
       ctx.lineWidth = 2;

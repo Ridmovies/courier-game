@@ -77,7 +77,30 @@ export class DestructibleDoor {
   }
 
   draw(ctx) {
-    // 1. Если дверь уже сломана — рисуем только разлетающиеся щепки
+    const cfg = CONFIG.OBSTACLES.DOOR;
+    const baseDrawX = Math.round(this.x);
+    const drawY = Math.round(this.y);
+
+    // 1. ВЕРХНЯЯ ПЕРЕГОРОДКА ДО ПОТОЛКА (в серо-коричневых тонах под цвет двери)
+    if (drawY > 0) {
+      // Основная серо-коричневая стена-перегородка над дверью
+      ctx.fillStyle = '#5A4E46';
+      ctx.fillRect(baseDrawX - 4, 0, this.width + 8, drawY);
+
+      // Лёгкая рельефная фактура стены
+      ctx.fillStyle = '#4A3F38';
+      for (let wy = 16; drawY - 12 > wy; wy += 28) {
+        ctx.fillRect(baseDrawX - 4, wy, this.width + 8, 3);
+      }
+
+      // Серо-коричневая перемычка (балка) прямо над дверным проёмом
+      ctx.fillStyle = '#6B5E55';
+      ctx.fillRect(baseDrawX - 6, drawY - 14, this.width + 12, 14);
+      ctx.fillStyle = '#362D27';
+      ctx.fillRect(baseDrawX - 6, drawY - 2, this.width + 12, 2);
+    }
+
+    // 2. Если дверь уже сломана — оставляем чистый проём внизу и рисуем разлетающиеся щепки
     if (this.isDestroyed) {
       for (const s of this.splinters) {
         if (0 >= s.life) continue;
@@ -93,21 +116,19 @@ export class DestructibleDoor {
       return;
     }
 
-    // 2. Если дверь ещё стоит — рисуем её в перспективном развороте (3/4)
-    const cfg = CONFIG.OBSTACLES.DOOR;
+    // 3. Если дверь ещё целая — рисуем её в перспективном развороте (3/4) под перегородкой
     const shakeX = this.shakeTimer > 0 ? Math.round(Math.sin(this.shakeTimer * 70) * 4) : 0;
-    const drawX = Math.round(this.x) + shakeX;
-    const drawY = Math.round(this.y);
+    const drawX = baseDrawX + shakeX;
 
-    // Тёмный дверной косяк (рама слева)
+    // Тёмный дверной косяк
     ctx.fillStyle = '#2C1A12';
     ctx.fillRect(drawX, drawY, 10, this.height);
     ctx.fillRect(drawX, drawY, this.width, 10);
 
-    // Полотно двери, слегка развёрнутое под углом (перспективный скос)
+    // Полотно двери под углом
     const leafX = drawX + 10;
     const leafW = this.width - 10;
-    const skewY = 14; // Скос верхней и нижней кромки для эффекта разворота
+    const skewY = 14;
 
     ctx.fillStyle = this.hitFlashTimer > 0 ? '#FFFFFF' : '#795548';
     ctx.beginPath();
@@ -118,46 +139,44 @@ export class DestructibleDoor {
     ctx.closePath();
     ctx.fill();
 
-    // Объёмные деревянные филёнки (декоративные вставки на двери)
+    // Объёмные филёнки на двери
     ctx.fillStyle = this.hitFlashTimer > 0 ? '#EFEBE9' : '#5D4037';
     ctx.fillRect(leafX + 8, drawY + 34, leafW - 16, 75);
     ctx.fillRect(leafX + 8, drawY + 135, leafW - 16, 85);
 
-    // Светлый блик на гранях филёнок
     ctx.fillStyle = '#8D6E63';
     ctx.fillRect(leafX + 8, drawY + 34, 3, 75);
     ctx.fillRect(leafX + 8, drawY + 135, 3, 85);
 
-    // Латунная дверная ручка и замочная скважина
+    // Латунная ручка
     ctx.fillStyle = '#FFD300';
     ctx.fillRect(leafX + 6, drawY + 120, 12, 5);
     ctx.fillStyle = '#1A110E';
     ctx.fillRect(leafX + 9, drawY + 128, 4, 7);
 
-    // 3. Трещины при получении урона
+    // Трещины при получении урона
     const damageTaken = this.maxHealth - this.health;
     if (damageTaken >= 1) {
       ctx.fillStyle = '#1A110E';
-      // Первая трещина по центру
       ctx.fillRect(leafX + 14, drawY + 95, 4, 24);
       ctx.fillRect(leafX + 18, drawY + 115, 5, 22);
     }
     if (damageTaken >= 2) {
-      // Вторая глубокая трещина сверху
       ctx.fillRect(leafX + 10, drawY + 45, 5, 30);
       ctx.fillRect(leafX + 15, drawY + 70, 4, 25);
     }
     if (damageTaken >= 3) {
-      // Сквозной пролом перед финальным ударом
       ctx.fillStyle = '#0D0806';
       ctx.fillRect(leafX + 12, drawY + 110, 14, 28);
     }
 
-    // Фиолетовая рамка хитбокса
+    // Фиолетовая рамка хитбокса самой двери
     if (cfg.SHOW_HITBOX) {
       ctx.strokeStyle = '#D500F9';
       ctx.lineWidth = 2;
-      ctx.strokeRect(Math.round(this.x), drawY, this.width, this.height);
+      ctx.strokeRect(baseDrawX, drawY, this.width, this.height);
     }
   }
+
+
 }

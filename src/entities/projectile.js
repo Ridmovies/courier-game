@@ -10,13 +10,17 @@ export class Projectile {
     this.x = startX;
     this.y = startY;
 
-    // Скорость полёта по параболе (навесом влево)
-    this.velocityX = -cfg.CAN_SPEED_X;
-    this.velocityY = -cfg.CAN_THROW_FORCE;
+    // Выбираем случайную траекторию для каждого броска (от ближнего навеса до дальнего броска)
+    const speedX = cfg.CAN_SPEED_X_MIN + Math.random() * (cfg.CAN_SPEED_X_MAX - cfg.CAN_SPEED_X_MIN);
+    const throwForce = cfg.CAN_THROW_FORCE_MIN + Math.random() * (cfg.CAN_THROW_FORCE_MAX - cfg.CAN_THROW_FORCE_MIN);
+
+    this.velocityX = -speedX;
+    this.velocityY = -throwForce;
 
     this.isActive = true;
-    this.rotation = 0; // Угол вращения банки в полёте
+    this.rotation = 0;
   }
+
 
   update(worldScrollSpeed, deltaTime) {
     if (!this.isActive) return;
