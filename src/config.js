@@ -34,7 +34,7 @@ export const CONFIG = {
     FRAME_INTERVAL: 120,      // Скорость анимации (задержка между кадрами в мс)
     SPRITE_OFFSET_Y: 5,       // Сдвиг вниз (+пиксели), если ноги чуть висят над дорогой
     REMOVE_MAGENTA: true,     // Автоматическая очистка розового контура с каждой полоски
-    SHOW_HITBOX: true,        // Жёлтая рамка хитбокса
+    SHOW_HITBOX: false,        // Жёлтая рамка хитбокса
 
     // Список анимаций (interval — задержка между кадрами в мс; если не указан, берётся FRAME_INTERVAL)
     ANIMATIONS: {
@@ -88,7 +88,7 @@ export const CONFIG = {
       SPRITE_HEIGHT: 120,
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true       // Включаем яркую рамку хитбокса машины
+      SHOW_HITBOX: false       // Включаем яркую рамку хитбокса машины
     },
         // Открытый канализационный люк (символ 'O' на карте)
     MANHOLE: {
@@ -98,8 +98,9 @@ export const CONFIG = {
       SPRITE_WIDTH: 180,
       SPRITE_HEIGHT: 180,
       SPRITE_OFFSET_Y: -80,
+      SPRITE_OFFSET_X: 28,       // <-- Сдвиг по горизонтали: минус (-15) сдвинет картинку влево, плюс (+15) — вправо
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true
+      SHOW_HITBOX: false
     },
 
     // Раскопанный асфальт / стройка (символ 'H' на карте)
@@ -111,7 +112,7 @@ export const CONFIG = {
       SPRITE_HEIGHT: 300,
       SPRITE_OFFSET_Y: -140,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true
+      SHOW_HITBOX: false
     },
 
         // Разрушаемая дверь / деревянная баррикада (символ 'D' на карте)
@@ -120,7 +121,7 @@ export const CONFIG = {
       HEIGHT: 260,             // Высокая дверь, чтобы нельзя было просто перепрыгнуть — нужно выбить!
       SPRITE_OFFSET_Y: 0,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true,
+      SHOW_HITBOX: false,
       MAX_HEALTH: 4,           // Выбивается за 4 удара кулаком или 2 удара термосумкой!
       SCORE_REWARD: 50         // Небольшой бонус очков за выбитую дверь
     },
@@ -128,7 +129,7 @@ export const CONFIG = {
     // Деревянные ящики (символы 'X' = 1 ящик, 'Y' = 2 ящика, 'Z' = 3 ящика)
     CRATE: {
       SIZE: 64,                // Размер одного квадратного ящика (64x64)
-      SHOW_HITBOX: true,
+      SHOW_HITBOX: false,
       MAX_HEALTH: 2,           // Ломается с 2 ударов кулаком или 1 удара термосумкой!
       SCORE_REWARD: 30
     },
@@ -138,7 +139,7 @@ export const CONFIG = {
       TILE_SIZE: 64,
       WALL_SPRITE: 'assets/sprites/roof_wall.png',
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true
+      SHOW_HITBOX: false
     }
   },
 
@@ -156,7 +157,7 @@ export const CONFIG = {
       FRAME_INTERVAL: 130,      // Скорость перебирания ног (в миллисекундах)
       SPRITE_OFFSET_Y: 5,       // Сдвиг по вертикали, чтобы поставить ботинки на асфальт
       REMOVE_MAGENTA: true,     // Автоочистка розового контура
-      SHOW_HITBOX: true,        // Красная рамка хитбокса врага
+      SHOW_HITBOX: false,        // Красная рамка хитбокса врага
 
       // Список анимаций гопника (укажи реальное число кадров в walk.png!)
       ANIMATIONS: {
@@ -178,7 +179,7 @@ export const CONFIG = {
       SPRITE_SIZE: 128,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true,
+      SHOW_HITBOX: false,
       MAX_HEALTH: 3,
       SCORE_REWARD: 150,
 
@@ -202,7 +203,7 @@ export const CONFIG = {
       SPRITE_HEIGHT: 140,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true,
+      SHOW_HITBOX: false,
       SPEED: 265
     },
 
@@ -215,7 +216,7 @@ export const CONFIG = {
       SPRITE_HEIGHT: 64,
       SPRITE_OFFSET_Y: 4,
       REMOVE_MAGENTA: true,
-      SHOW_HITBOX: true,
+      SHOW_HITBOX: false,
       SPEED: 220,               // Шустро бежит навстречу курьеру
       ACTIVATION_RANGE: 950,     // Начинает бежать, когда курьер приближается на 950px
       MAX_HEALTH: 5             // Выдерживает 5 коротких ударов
@@ -227,7 +228,7 @@ export const CONFIG = {
   FINISH: {
     WIDTH: 84,
     HEIGHT: 150,
-    SHOW_HITBOX: true,
+    SHOW_HITBOX: false,
     BONUS_SCORE: 200,
     TIME_SCORE_MULTIPLIER: 100,
     HEALTH_BONUS: 100

@@ -49,7 +49,7 @@ export class Pit {
     if (this.isSpriteLoaded && this.sprite) {
       const spriteW = cfg.SPRITE_WIDTH;
       const spriteH = cfg.SPRITE_HEIGHT;
-      const spriteX = Math.round(this.x + (this.width - spriteW) / 2);
+      const spriteX = Math.round(this.x + (this.width - spriteW) / 2 + (cfg.SPRITE_OFFSET_X || 0));
       const spriteY = Math.round(drawY + cfg.SPRITE_OFFSET_Y);
 
       ctx.drawImage(this.sprite, spriteX, spriteY, spriteW, spriteH);
