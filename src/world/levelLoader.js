@@ -8,6 +8,8 @@ import { FinishPoint } from '../entities/finishPoint.js';
 import { DestructibleDoor } from '../entities/destructibleDoor.js';
 import { FatCop } from '../entities/fatCop.js';
 import { Dog } from '../entities/dog.js';
+import { Crate } from '../entities/crate.js';
+
 
 
 
@@ -90,6 +92,11 @@ export class LevelLoader {
           const door = new DestructibleDoor(worldX);
           platforms.push(door);
           destructibles.push(door);
+        } else if (symbol === 'X' || symbol === 'Y' || symbol === 'Z') {
+          const count = symbol === 'X' ? 1 : (symbol === 'Y' ? 2 : 3);
+          const stack = Crate.createStack(worldX, count);
+          platforms.push(...stack);
+          destructibles.push(...stack);
         } else if (symbol === 'O') {
           pits.push(new Pit(worldX, 'manhole'));
         } else if (symbol === 'H') {
