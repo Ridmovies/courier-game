@@ -171,39 +171,50 @@ export const CONFIG = {
       MAX_HEALTH: 3,
       SCORE_REWARD: 100
     },
-        // Новый враг: Продавщица в супермаркете (символ 'S' на карте)
+       
+    // Новый враг: Продавщица в супермаркете (символ 'S' на карте)
     CASHIER: {
       WIDTH: 64,
       HEIGHT: 128,
-      SPRITE_IMAGE: 'assets/sprites/cashier.webp',
-      SPRITE_SIZE: 128,
+      FRAME_WIDTH: 64,          // Ширина одного кадра в файле (64px)
+      FRAME_HEIGHT: 64,         // Высота одного кадра в файле (64px)
+      SCALE: 2.5,                 // Масштаб x2 -> на экране будет 128x128 px
+      FRAME_INTERVAL: 160,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: false,
+
+      SPRITE_SHEET: 'assets/sprites/cashier.webp',
+      TOTAL_FRAMES: 13,          // Укажи точное число кадров, если их не 8
+      THROW_FRAME: 9,           // Номер кадра (от 0), на котором вылетает банка
+
       MAX_HEALTH: 3,
       SCORE_REWARD: 150,
-
-      // Настройки броска банок по разным траекториям
-      THROW_INTERVAL: 1.9,
-      THROW_RANGE: 900,         // Начинает кидать издалека (900px)
-      CAN_SPEED_X_MIN: 260,     // Ближний навес (падает ближе к прилавку)
-      CAN_SPEED_X_MAX: 540,     // Дальний бросок (улетает далеко навстречу курьеру!)
-      CAN_THROW_FORCE_MIN: 520, // Более низкий/пологий бросок
-      CAN_THROW_FORCE_MAX: 740, // Высокий навес
+      THROW_RANGE: 900,
+      CAN_SPEED_X_MIN: 260,
+      CAN_SPEED_X_MAX: 540,
+      CAN_THROW_FORCE_MIN: 520,
+      CAN_THROW_FORCE_MAX: 740,
       CAN_WIDTH: 24,
       CAN_HEIGHT: 28
     },
 
-        // Неуязвимый преследователь: Толстый полицейский (символ 'M' на карте)
+
+
+    // Неуязвимый преследователь: Толстый полицейский (символ 'M' на карте)
     FAT_COP: {
       WIDTH: 84,
       HEIGHT: 132,
-      SPRITE_IMAGE: 'assets/sprites/fat_cop.webp',
-      SPRITE_WIDTH: 140,
-      SPRITE_HEIGHT: 140,
+      FRAME_WIDTH: 64,          // Ширина одного кадра в файле (64px)
+      FRAME_HEIGHT: 64,         // Высота одного кадра в файле (64px)
+      SCALE: 2.6,                 // Масштаб x2 -> на экране будет крупный 128x128 px
+      FRAME_INTERVAL: 110,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
       SHOW_HITBOX: false,
+      ANIMATIONS: {
+        run: { src: 'assets/sprites/fat_cop.webp', frames: 8 } // 8 кадров в полоске!
+      },
       SPEED: 265
     },
 

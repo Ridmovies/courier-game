@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { Physics } from '../core/physics.js';
 import { SpriteLoader } from '../core/spriteLoader.js';
+import { SpriteAnimator } from '../core/animator.js';
 import { Projectile } from './projectile.js';
 import { sound } from '../core/sound.js';
 
@@ -19,23 +20,23 @@ export class Cashier {
     this.isDead = false;
     this.hitFlashTimer = 0;
 
-    // Таймер броска банок
-    this.throwTimer = 1.0; // Первый бросок сделает через 1 секунду после появления в зоне видимости
-    this.isThrowingAnim = false;
+    this.hasThrownInCycle = false;
+    this.fallbackTimer = 1.2;
 
     this.velocityY = 0;
     this.isGrounded = true;
 
-    this.sprite = null;
-    this.isSpriteLoaded = false;
+    this.animator = new SpriteAnimator(cfg.FRAME_WIDTH, cfg.FRAME_HEIGHT, cfg.SCALE);
+    this.animator.frameInterval = cfg.FRAME_INTERVAL;
+    this.isSheetLoaded = false;
 
-    if (cfg.SPRITE_IMAGE) {
+    if (cfg.SPRITE_SHEET) {
       SpriteLoader.loadCleanSprite(
-        cfg.SPRITE_IMAGE,
+        cfg.SPRITE_SHEET,
         cfg.REMOVE_MAGENTA,
-        (cleanedSprite) => {
-          this.sprite = cleanedSprite;
-          this.isSpriteLoaded = true;
+        (cleanedSheet) => {
+          this.animator.addAnimation('cycle', cleanedSheet, cfg.TOTAL_FRAMES, true);
+          this.isSheetLoaded = true;
         }
       );
     }
@@ -50,52 +51,53 @@ export class Cashier {
     this.velocityY = -200;
     this.isGrounded = false;
 
-    if (this.health <= 0) {
+    if (0 >= this.health) {
       this.isDead = true;
     }
   }
 
-  // Обрати внимание: передаём playerX и массив projectiles, чтобы продавщица могла кидать в него банки
   update(worldScrollSpeed, deltaTime, playerX, projectiles) {
     if (this.isDead) return;
 
     const cfg = CONFIG.ENEMIES.CASHIER;
 
-    if (this.hitFlashTimer > 0) {
-      this.hitFlashTimer -= deltaTime;
-    }
+    if (this.hitFlashTimer > 0) this.hitFlashTimer -= deltaTime;
+    if (worldScrollSpeed > 0) this.x -= worldScrollSpeed * deltaTime;
 
-    // Двигаемся вместе с миром
-    if (worldScrollSpeed > 0) {
-      this.x -= worldScrollSpeed * deltaTime;
-    }
-
-    // Проверяем расстояние до курьера (кидает только если курьер впереди и в зоне видимости)
     const distanceToPlayer = this.x - playerX;
     const isPlayerInFront = distanceToPlayer > 40;
     const isPlayerInRange = cfg.THROW_RANGE > distanceToPlayer;
 
-    if (isPlayerInFront && isPlayerInRange) {
-      this.throwTimer -= deltaTime;
+    Physics.applyGravity(this, deltaTime);
 
-      // За 0.25 сек до броска поднимает руку (визуальная подсказка игроку!)
-      this.isThrowingAnim = (0.25 > this.throwTimer);
+    if (this.isSheetLoaded) {
+      this.animator.flipX = true;
 
-      if (this.throwTimer <= 0) {
-        this.throwTimer = cfg.THROW_INTERVAL;
-        this.isThrowingAnim = false;
+      if (isPlayerInFront && isPlayerInRange) {
+        this.animator.play('cycle');
+        this.animator.update(deltaTime * 1000);
 
-        // Создаём новую консервную банку на уровне плеча продавщицы
-        const canStartX = this.x - 10;
-        const canStartY = this.y + 30;
-        projectiles.push(new Projectile(canStartX, canStartY));
+        if (this.animator.currentFrame === cfg.THROW_FRAME && !this.hasThrownInCycle) {
+          this.hasThrownInCycle = true;
+          projectiles.push(new Projectile(this.x - 10, this.y + 30));
+          sound.playThrow();
+        }
+
+        if (this.animator.currentFrame !== cfg.THROW_FRAME) {
+          this.hasThrownInCycle = false;
+        }
+      } else {
+        this.animator.currentFrame = 0;
+        this.hasThrownInCycle = false;
+      }
+    } else if (isPlayerInFront && isPlayerInRange) {
+      this.fallbackTimer -= deltaTime;
+      if (0 >= this.fallbackTimer) {
+        this.fallbackTimer = 1.9;
+        projectiles.push(new Projectile(this.x - 10, this.y + 30));
         sound.playThrow();
       }
-    } else {
-      this.isThrowingAnim = false;
     }
-
-    Physics.applyGravity(this, deltaTime);
   }
 
   draw(ctx) {
@@ -105,39 +107,27 @@ export class Cashier {
     const drawX = Math.round(this.x);
     const drawY = Math.round(this.y);
 
-    if (this.isSpriteLoaded && this.sprite) {
-      const spriteSize = cfg.SPRITE_SIZE;
-      const spriteX = Math.round(this.x + (this.width - spriteSize) / 2);
-      const spriteY = Math.round((this.y + this.height) - spriteSize + cfg.SPRITE_OFFSET_Y);
+    if (this.isSheetLoaded) {
+      const finalWidth = cfg.FRAME_WIDTH * cfg.SCALE;
+      const finalHeight = cfg.FRAME_HEIGHT * cfg.SCALE;
+      const spriteX = Math.round(this.x + (this.width - finalWidth) / 2);
+      const spriteY = Math.round((this.y + this.height) - finalHeight + cfg.SPRITE_OFFSET_Y);
 
       ctx.save();
-      // Отражаем влево (лицом навстречу курьеру)
-      ctx.translate(spriteX + spriteSize / 2, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(this.sprite, -spriteSize / 2, spriteY, spriteSize, spriteSize);
+      if (this.hitFlashTimer > 0) ctx.globalAlpha = 0.5;
+      this.animator.draw(ctx, spriteX, spriteY);
       ctx.restore();
     } else {
-      // Временный пиксельный примитив: продавщица супермаркета в синем халате/фартуке
       ctx.fillStyle = this.hitFlashTimer > 0 ? '#FFFFFF' : '#1D3557';
       ctx.fillRect(drawX, drawY + 24, this.width, this.height - 24);
-
-      // Белый передник
       ctx.fillStyle = '#F1FAEE';
       ctx.fillRect(drawX + 8, drawY + 42, 26, this.height - 46);
-
-      // Голова и белая пилотка/шапочка продавца
       ctx.fillStyle = '#F4A261';
       ctx.fillRect(drawX + 14, drawY + 6, 34, 20);
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(drawX + 12, drawY, 38, 8);
-
-      // Рука с банкой перед броском (поднимается вверх для предупреждения)
       ctx.fillStyle = '#E63946';
-      if (this.isThrowingAnim) {
-        ctx.fillRect(drawX - 10, drawY + 10, 16, 16);
-      } else {
-        ctx.fillRect(drawX - 6, drawY + 46, 14, 14);
-      }
+      ctx.fillRect(drawX - 6, drawY + 46, 14, 14);
     }
 
     if (cfg.SHOW_HITBOX) {
