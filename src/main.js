@@ -65,41 +65,58 @@ let isNewBestRecord = false;
 function loadLevel(levelIndex) {
   currentLevelIndex = levelIndex;
   const levelConfig = LEVELS[currentLevelIndex];
-  const levelData = LevelLoader.parse(levelConfig);
 
-  currentLevelName = levelData.name;
-  levelTimeLimit = levelData.timeLimit;
-  timeLeft = levelTimeLimit;
-  lastTickSecond = Math.ceil(timeLeft);
+  // Включаем экран предзагрузки перед стартом уровня
+  loadingLevelName = levelConfig.name;
+  loadingProgress = 0;
+  gameState = 'LOADING';
 
-  background = new Background(levelData.backgroundImage);
-  player = new Player();
-  player.x = levelData.playerStartX;
-  player.hasSolidGround = !levelData.isRooftopLevel;
+  Preloader.preloadLevel(
+    levelConfig,
+    (progress) => {
+      loadingProgress = progress;
+    },
+    () => {
+      // Все спрайты и фон загружены — запускаем уровень!
+      const levelData = LevelLoader.parse(levelConfig);
 
-  if (levelData.playerStartY !== null) {
-    player.y = levelData.playerStartY;
-  }
+      currentLevelName = levelData.name;
+      levelTimeLimit = levelData.timeLimit;
+      timeLeft = levelTimeLimit;
+      lastTickSecond = Math.ceil(timeLeft);
 
-  enemies = levelData.enemies;
-  platforms = levelData.platforms;
-  destructibles = levelData.destructibles;
-  pits = levelData.pits;
-  projectiles = [];
-  finishPoint = levelData.finishPoint;
-  pursuer = levelData.pursuer;
+      background = new Background(levelData.backgroundImage);
+      player = new Player();
+      player.x = levelData.playerStartX;
+      player.hasSolidGround = !levelData.isRooftopLevel;
 
-  score = 0;
-  isGameOver = false;
-  isTimeOut = false;
-  isCaughtByCop = false;
-  isLevelComplete = false;
-  currentLevelRecords = [];
-  isNewBestRecord = false;
-  gameState = 'PLAYING';
+      if (levelData.playerStartY !== null) {
+        player.y = levelData.playerStartY;
+      }
+
+      enemies = levelData.enemies;
+      platforms = levelData.platforms;
+      destructibles = levelData.destructibles;
+      pits = levelData.pits;
+      projectiles = [];
+      finishPoint = levelData.finishPoint;
+      pursuer = levelData.pursuer;
+
+      score = 0;
+      isGameOver = false;
+      isTimeOut = false;
+      isCaughtByCop = false;
+      isLevelComplete = false;
+      currentLevelRecords = [];
+      isNewBestRecord = false;
+      gameState = 'PLAYING';
+    }
+  );
 }
 
+
 window.addEventListener('keydown', (event) => {
+  if (gameState === 'LOADING') return;
   if (gameState === 'MENU') {
     if (event.key >= '0' && '9' >= event.key) {
       if (2 > levelInput.length) {
@@ -181,7 +198,6 @@ function gameLoop(timestamp) {
     return;
   }
 
-    // ВОТ СЮДА — в начало gameLoop!
   if (gameState === 'LOADING') {
     Preloader.drawLoadingScreen(ctx, loadingLevelName, loadingProgress);
     requestAnimationFrame(gameLoop);
@@ -352,19 +368,6 @@ function gameLoop(timestamp) {
     }
   }
 
-  background.draw(ctx);
-
-  for (const pit of pits) {
-    pit.draw(ctx);
-  }
-
-  for (const plat of platforms) {
-    plat.draw(ctx);
-  }
-
-  if (finishPoint) {
-    finishPoint.draw(ctx);
-  }
 
   // Отрисовка мира и всех объектов
   background.draw(ctx);
