@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { InputHandler } from './core/input.js';
 import { Physics } from './core/physics.js';
+import { Preloader } from './core/preloader.js';
 import { sound } from './core/sound.js';
 import { RecordManager } from './core/records.js';
 import { Player } from './entities/player.js';
@@ -33,6 +34,9 @@ let currentLevelIndex = 0;
 let gameState = 'MENU';
 let levelInput = '1';
 let menuErrorMessage = '';
+
+let loadingProgress = 0;
+let loadingLevelName = '';
 
 let background;
 let player;
@@ -173,6 +177,13 @@ function gameLoop(timestamp) {
 
   if (gameState === 'MENU') {
     startScreen.draw(ctx, levelInput, menuErrorMessage);
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
+    // ВОТ СЮДА — в начало gameLoop!
+  if (gameState === 'LOADING') {
+    Preloader.drawLoadingScreen(ctx, loadingLevelName, loadingProgress);
     requestAnimationFrame(gameLoop);
     return;
   }
