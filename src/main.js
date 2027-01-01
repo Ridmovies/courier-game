@@ -10,12 +10,8 @@ import { LevelLoader } from './world/levelLoader.js';
 import { HUD } from './ui/hud.js';
 import { StartScreen } from './ui/startScreen.js';
 import { CreditsScreen } from './ui/creditsScreen.js';
-import { LEVEL_1 } from '../levels/level1.js';
-import { LEVEL_2 } from '../levels/level2.js';
-import { LEVEL_3 } from '../levels/level3.js';
-import { LEVEL_4 } from '../levels/level4.js';
-import { LEVEL_5 } from '../levels/level5.js';
-import { LEVEL_6 } from '../levels/level6.js';
+import { LevelRegistry } from './world/levelRegistry.js';
+
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -28,7 +24,7 @@ const input = new InputHandler();
 const startScreen = new StartScreen();
 const creditsScreen = new CreditsScreen();
 
-const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6];
+let LEVELS = [];
 let currentLevelIndex = 0;
 
 let gameState = 'MENU';
@@ -193,7 +189,7 @@ function gameLoop(timestamp) {
   ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
   if (gameState === 'MENU') {
-    startScreen.draw(ctx, levelInput, menuErrorMessage);
+    startScreen.draw(ctx, levelInput, menuErrorMessage, LEVELS.length);
     requestAnimationFrame(gameLoop);
     return;
   }
@@ -420,4 +416,9 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-requestAnimationFrame(gameLoop);
+async function startGame() {
+  LEVELS = await LevelRegistry.loadAllLevels();
+  requestAnimationFrame(gameLoop);
+}
+
+startGame();

@@ -19,7 +19,7 @@ export class StartScreen {
     }
   }
 
-  draw(ctx, levelInput, errorMessage) {
+  draw(ctx, levelInput, errorMessage, totalLevels = 6) {
     const w = CONFIG.CANVAS_WIDTH;
     const h = CONFIG.CANVAS_HEIGHT;
 
@@ -60,7 +60,8 @@ export class StartScreen {
 
     ctx.font = 'bold 22px "Courier New", monospace';
     ctx.fillStyle = '#E0E0E0';
-    ctx.fillText('ВВЕДИ НОМЕР УРОВНЯ (1–6):', w / 2, boxY + 38);
+    ctx.fillText(`ВВЕДИ НОМЕР УРОВНЯ (1–${totalLevels}):`, w / 2, boxY + 38);
+
 
     const fieldW = 140;
     const fieldH = 54;
