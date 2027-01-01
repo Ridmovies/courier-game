@@ -61,7 +61,13 @@ export class FatCop {
       const spriteX = Math.round(this.x + (this.width - spriteW) / 2);
       const spriteY = Math.round((this.y + this.height) - spriteH + cfg.SPRITE_OFFSET_Y);
 
-      ctx.drawImage(this.sprite, spriteX, spriteY, spriteW, spriteH);
+      const anim = cfg.ANIMATIONS.run;
+      const frame = Math.floor(this.animTimer * 1000 / anim.interval) % anim.frames;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(this.sprite, frame * cfg.FRAME_SIZE, 0, cfg.FRAME_SIZE, cfg.FRAME_SIZE,
+        spriteX, spriteY, spriteW, spriteH);
+      ctx.restore();
     } else {
       // Временный пиксельный примитив: солидный патрульный в синей форме
       const bobY = Math.round(Math.sin(this.animTimer * 14) * 3); // Лёгкая тряска при беге

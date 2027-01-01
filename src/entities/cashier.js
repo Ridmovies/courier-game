@@ -22,6 +22,10 @@ export class Cashier {
     // Таймер броска банок
     this.throwTimer = 1.0; // Первый бросок сделает через 1 секунду после появления в зоне видимости
     this.isThrowingAnim = false;
+    this.idleTime = 0;
+    this.attackElapsed = null;
+    this.recoveryTime = null;
+    this.idleSprite = null;
 
     this.velocityY = 0;
     this.isGrounded = true;
@@ -29,6 +33,10 @@ export class Cashier {
     this.sprite = null;
     this.isSpriteLoaded = false;
 
+    if (cfg.ANIMATIONS?.idle?.src) {
+      SpriteLoader.loadCleanSprite(cfg.ANIMATIONS.idle.src, false,
+        image => { this.idleSprite = image; });
+    }
     if (cfg.SPRITE_IMAGE) {
       SpriteLoader.loadCleanSprite(
         cfg.SPRITE_IMAGE,
@@ -65,6 +73,19 @@ export class Cashier {
       this.hitFlashTimer -= deltaTime;
     }
 
+    this.idleTime += deltaTime;
+    const attack = cfg.ANIMATIONS.throw;
+    const windUp = attack.releaseFrame * attack.interval / 1000;
+    const attackDuration = attack.frames * attack.interval / 1000;
+    if (this.recoveryTime !== null) {
+      this.recoveryTime += deltaTime;
+      this.attackElapsed = windUp + this.recoveryTime;
+      if (this.attackElapsed >= attackDuration) {
+        this.recoveryTime = null;
+        this.attackElapsed = null;
+      }
+    }
+
     // Двигаемся вместе с миром
     if (worldScrollSpeed > 0) {
       this.x -= worldScrollSpeed * deltaTime;
@@ -79,11 +100,17 @@ export class Cashier {
       this.throwTimer -= deltaTime;
 
       // За 0.25 сек до броска поднимает руку (визуальная подсказка игроку!)
-      this.isThrowingAnim = (0.25 > this.throwTimer);
+      this.isThrowingAnim = (windUp >= this.throwTimer);
+      if (this.isThrowingAnim) {
+        this.attackElapsed = Math.max(0, windUp - this.throwTimer);
+        this.recoveryTime = null;
+      }
 
       if (this.throwTimer <= 0) {
         this.throwTimer = cfg.THROW_INTERVAL;
         this.isThrowingAnim = false;
+        this.attackElapsed = windUp;
+        this.recoveryTime = 0;
 
         // Создаём новую консервную банку на уровне плеча продавщицы
         const canStartX = this.x - 10;
@@ -93,6 +120,7 @@ export class Cashier {
       }
     } else {
       this.isThrowingAnim = false;
+      if (this.recoveryTime === null) this.attackElapsed = null;
     }
 
     Physics.applyGravity(this, deltaTime);
@@ -110,11 +138,23 @@ export class Cashier {
       const spriteX = Math.round(this.x + (this.width - spriteSize) / 2);
       const spriteY = Math.round((this.y + this.height) - spriteSize + cfg.SPRITE_OFFSET_Y);
 
+      const useAttack = this.attackElapsed !== null || !this.idleSprite;
+      const anim = useAttack ? cfg.ANIMATIONS.throw : cfg.ANIMATIONS.idle;
+      const elapsed = useAttack ? (this.attackElapsed || 0) : this.idleTime;
+      const base = Math.floor(elapsed * 1000 / anim.interval);
+      const frame = useAttack ? Math.min(anim.frames - 1, base) : base % anim.frames;
+      const sheet = useAttack ? this.sprite : this.idleSprite;
       ctx.save();
-      // Отражаем влево (лицом навстречу курьеру)
-      ctx.translate(spriteX + spriteSize / 2, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(this.sprite, -spriteSize / 2, spriteY, spriteSize, spriteSize);
+      ctx.imageSmoothingEnabled = false;
+      if (useAttack) {
+        ctx.translate(spriteX + spriteSize, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sheet, frame * cfg.FRAME_SIZE, 0, cfg.FRAME_SIZE, cfg.FRAME_SIZE,
+          0, spriteY, spriteSize, spriteSize);
+      } else {
+        ctx.drawImage(sheet, frame * cfg.FRAME_SIZE, 0, cfg.FRAME_SIZE, cfg.FRAME_SIZE,
+          spriteX, spriteY, spriteSize, spriteSize);
+      }
       ctx.restore();
     } else {
       // Временный пиксельный примитив: продавщица супермаркета в синем халате/фартуке

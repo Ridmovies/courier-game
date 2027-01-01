@@ -176,6 +176,11 @@ export const CONFIG = {
       WIDTH: 64,
       HEIGHT: 128,
       SPRITE_IMAGE: 'assets/sprites/cashier.webp',
+      FRAME_SIZE: 64,
+      ANIMATIONS: {
+        idle: { src: 'assets/sprites/cashier_idle.webp', frames: 36, interval: 105 },
+        throw: { src: 'assets/sprites/cashier.webp', frames: 14, interval: 110, releaseFrame: 9 }
+      },
       SPRITE_SIZE: 128,
       SPRITE_OFFSET_Y: 5,
       REMOVE_MAGENTA: true,
@@ -199,6 +204,10 @@ export const CONFIG = {
       WIDTH: 84,
       HEIGHT: 132,
       SPRITE_IMAGE: 'assets/sprites/fat_cop.webp',
+      FRAME_SIZE: 64,
+      ANIMATIONS: {
+        run: { src: 'assets/sprites/fat_cop.webp', frames: 8, interval: 95 }
+      },
       SPRITE_WIDTH: 140,
       SPRITE_HEIGHT: 140,
       SPRITE_OFFSET_Y: 5,

@@ -27,6 +27,8 @@ export class Preloader {
     }
     if (mapText.includes('S') && CONFIG.ENEMIES.CASHIER.SPRITE_IMAGE) {
       urls.add(CONFIG.ENEMIES.CASHIER.SPRITE_IMAGE);
+      if (CONFIG.ENEMIES.CASHIER.ANIMATIONS?.idle?.src)
+        urls.add(CONFIG.ENEMIES.CASHIER.ANIMATIONS.idle.src);
     }
     if (mapText.includes('M') && CONFIG.ENEMIES.FAT_COP.SPRITE_IMAGE) {
       urls.add(CONFIG.ENEMIES.FAT_COP.SPRITE_IMAGE);
